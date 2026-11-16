@@ -1,0 +1,80 @@
+---
+import { site } from '../config/site';
+
+const year = new Date().getFullYear();
+const strip = [site.name, site.address.street, site.address.city];
+---
+
+<footer class="footer">
+  <div class="footer__marquee" aria-hidden="true">
+    {
+      [0, 1].map(() => (
+        <div class="footer__track">
+          {[0, 1, 2].map(() => strip.map((item) => <span>{item}</span>))}
+        </div>
+      ))
+    }
+  </div>
+  <div class="footer__meta">
+    <span>© {year} {site.name}</span>
+    <span>{site.address.street} · {site.address.postalCode} {site.address.city}</span>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .footer__marquee {
+    display: flex;
+    padding: clamp(1.5rem, 4vw, 3rem) 0;
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 11vw, 10rem);
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .footer__track {
+    display: flex;
+    flex: none;
+    animation: marquee 40s linear infinite;
+  }
+  .footer__track span {
+    padding-right: 0.35em;
+  }
+  .footer__track span::after {
+    content: '✦';
+    padding-left: 0.35em;
+    font-size: 0.4em;
+    vertical-align: middle;
+    color: var(--accent);
+  }
+  .footer__track span:nth-child(3n + 2),
+  .footer__track span:nth-child(3n + 3) {
+    color: transparent;
+    -webkit-text-stroke: 1px var(--fg-muted);
+  }
+  @keyframes marquee {
+    to {
+      translate: -100% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .footer__track {
+      animation: none;
+    }
+  }
+  .footer__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding: 1.5rem var(--gutter) 2rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+</style>

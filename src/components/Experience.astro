@@ -1,0 +1,297 @@
+---
+/**
+ * Inicio + recorrido por el local.
+ *
+ * Con animación (clase `motion` en <html>): la sección es muy alta y su
+ * escenario se queda fijo; el scroll mueve una línea de tiempo que primero
+ * entra a través del rótulo y después abre cada escena sobre la anterior.
+ *
+ * Sin animación (sin JS o con "reducir movimiento"): el mismo HTML se lee como
+ * una portada seguida de las fotos con su texto.
+ */
+import Photo from './Photo.astro';
+import { site } from '../config/site';
+import { scenes } from '../config/tour';
+import { scrollLength } from '../scripts/timing';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="xp" id="inicio" data-xp style={`--len:${scrollLength(scenes.length)}`}>
+  <div class="xp__stage">
+    <div class="xp__scenes">
+      {
+        scenes.map((scene, i) => (
+          <figure class="scene" data-scene data-reveal={scene.reveal}>
+            <div class="scene__media" data-scene-media>
+              <div class="scene__zoom" data-scene-zoom>
+                <Photo name={scene.photo} alt={scene.alt} tone={scene.tone} priority={i === 0} />
+              </div>
+              <div class="scene__shade" data-scene-shade />
+              <div class="scene__dim" data-scene-dim />
+            </div>
+            <figcaption class="scene__caption" data-scene-caption>
+              <span class="scene__index eyebrow">
+                {pad(i + 1)} / {pad(scenes.length)}
+              </span>
+              <h2 class="scene__title">{scene.title}</h2>
+              <p class="scene__text">{scene.text}</p>
+            </figcaption>
+          </figure>
+        ))
+      }
+    </div>
+
+    <canvas class="xp__mask" data-xp-mask data-words={site.wordmark.join('|')} aria-hidden="true"
+    ></canvas>
+
+    <div class="xp__intro" data-xp-intro>
+      <h1 class="xp__title">{site.name}</h1>
+      <p class="xp__tagline eyebrow">
+        {site.tagline} · {site.address.street} · {site.address.city}
+      </p>
+      <p class="xp__hint eyebrow" aria-hidden="true"><span>Desliza</span><i></i></p>
+    </div>
+
+    <div class="xp__rail" data-xp-rail aria-hidden="true">
+      <span data-xp-counter>01</span>
+      <i><b data-xp-rail-fill></b></i>
+      <span>{pad(scenes.length)}</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ---------- Versión estática (por defecto) ---------- */
+  .xp__intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5rem;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: var(--header-h) var(--gutter);
+  }
+  .xp__title {
+    font-family: var(--font-display);
+    font-size: clamp(4rem, 17vw, 16rem);
+    font-weight: 400;
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+  .xp__hint,
+  .xp__mask,
+  .xp__rail {
+    display: none;
+  }
+  .xp__stage {
+    display: flex;
+    flex-direction: column;
+  }
+  .xp__intro {
+    order: -1;
+  }
+
+  .scene__media {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+  .scene__zoom {
+    position: absolute;
+    inset: 0;
+  }
+  .scene__shade,
+  .scene__dim {
+    display: none;
+  }
+  .scene__caption {
+    display: grid;
+    gap: 0.75rem;
+    padding: 2rem var(--gutter) 4rem;
+  }
+  .scene__title {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 9vw, 8rem);
+    font-weight: 400;
+    line-height: 0.95;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .scene__text {
+    max-width: 28ch;
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 2.2vw, 1.875rem);
+    font-style: italic;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  @media (min-width: 48rem) {
+    .scene__media {
+      aspect-ratio: 16 / 9;
+    }
+  }
+
+  /* ---------- Versión animada ---------- */
+  :global(.motion) .xp {
+    /* Una pantalla de escenario + el scroll que consume la línea de tiempo. */
+    height: calc(100vh + var(--len) * 1vh);
+    height: calc(100lvh + var(--len) * 1lvh);
+  }
+  :global(.motion) .xp__stage {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100vh;
+    height: 100lvh;
+    overflow: hidden;
+  }
+
+  :global(.motion) .scene,
+  :global(.motion) .scene__media {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+  }
+  :global(.motion) .scene {
+    pointer-events: none;
+  }
+  /* Hasta que el script toma el control, solo se ve la primera escena. */
+  :global(.motion) .scene + .scene .scene__media {
+    clip-path: inset(50%);
+  }
+  :global(.motion) .scene__zoom {
+    will-change: transform;
+  }
+  :global(.motion) .scene__shade,
+  :global(.motion) .scene__dim {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+  :global(.motion) .scene__shade {
+    background:
+      linear-gradient(to top, rgb(0 0 0 / 0.78), transparent 55%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent 22%);
+  }
+  :global(.motion) .scene__dim {
+    background: #000;
+    opacity: 0;
+  }
+  :global(.motion) .scene__caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    /* El escenario mide la pantalla "grande" del móvil: subimos el texto lo que
+       ocupa la barra del navegador para que no quede tapado. */
+    bottom: 0;
+    bottom: calc(100lvh - 100svh);
+    padding: 0 calc(var(--gutter) + 3.5rem) clamp(2rem, 6vh, 4rem) var(--gutter);
+  }
+  :global(.motion) .scene__caption > * {
+    visibility: hidden;
+  }
+
+  :global(.motion) .xp__mask {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    pointer-events: none;
+  }
+  :global(.motion) .xp__mask.is-ready {
+    background: none;
+  }
+
+  :global(.motion) .xp__intro {
+    position: absolute;
+    inset: 0;
+    bottom: calc(100lvh - 100svh);
+    min-height: 0;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: var(--gutter);
+    pointer-events: none;
+  }
+  /* Las letras las pinta el canvas; el h1 queda para lectores de pantalla y buscadores. */
+  :global(.motion) .xp__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :global(.motion) .xp__tagline {
+    max-width: min(22ch, 60vw);
+    color: var(--fg);
+    line-height: 1.8;
+  }
+  @media (min-width: 48rem) {
+    :global(.motion) .xp__tagline {
+      max-width: none;
+    }
+  }
+  :global(.motion) .xp__hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--fg);
+  }
+  .xp__hint i {
+    position: relative;
+    width: 1px;
+    height: 3rem;
+    overflow: hidden;
+    background: var(--line);
+  }
+  .xp__hint i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--fg);
+    animation: hint 1.8s cubic-bezier(0.7, 0, 0.3, 1) infinite;
+  }
+  @keyframes hint {
+    from {
+      translate: 0 -100%;
+    }
+    to {
+      translate: 0 100%;
+    }
+  }
+
+  :global(.motion) .xp__rail {
+    display: flex;
+    visibility: hidden;
+    position: absolute;
+    right: var(--gutter);
+    top: 50%;
+    translate: 0 -50%;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    font-variant-numeric: tabular-nums;
+  }
+  .xp__rail i {
+    width: 1px;
+    height: clamp(4rem, 18vh, 9rem);
+    background: rgb(255 255 255 / 0.25);
+  }
+  .xp__rail b {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--fg);
+    transform-origin: top;
+    transform: scaleY(0);
+  }
+</style>

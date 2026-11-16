@@ -1,0 +1,34 @@
+---
+import { manifesto } from '../config/tour';
+
+const words = manifesto.split(/\s+/);
+---
+
+<section class="manifesto">
+  <p class="eyebrow">El sitio</p>
+  <p class="manifesto__text" data-manifesto>
+    {words.map((word) => <span data-word>{word} </span>)}
+  </p>
+</section>
+
+<style>
+  .manifesto {
+    display: grid;
+    gap: 2rem;
+    padding: clamp(6rem, 18vh, 12rem) var(--gutter);
+    background: var(--bg);
+  }
+  .manifesto__text {
+    max-width: 18ch;
+    font-family: var(--font-serif);
+    font-size: clamp(2.25rem, 7vw, 6.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  @media (min-width: 48rem) {
+    .manifesto__text {
+      max-width: 20ch;
+    }
+  }
+</style>

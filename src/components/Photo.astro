@@ -1,0 +1,73 @@
+---
+import { Picture } from 'astro:assets';
+import { getPhoto } from '../lib/photos';
+
+interface Props {
+  /** Nombre del archivo en src/assets/local/ sin extensión. */
+  name: string;
+  alt: string;
+  /** Tono del marcador de posición mientras no hay foto. */
+  tone?: number;
+  /** Cargar con prioridad (solo la primera imagen visible). */
+  priority?: boolean;
+}
+
+const { name, alt, tone = 30, priority = false } = Astro.props;
+const photo = getPhoto(name);
+---
+
+{
+  photo ? (
+    <Picture
+      src={photo}
+      alt={alt}
+      formats={['avif', 'webp']}
+      widths={[640, 960, 1280, 1920, 2560]}
+      sizes="100vw"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchpriority={priority ? 'high' : 'auto'}
+      class="photo"
+      pictureAttributes={{ class: 'photo-wrap' }}
+    />
+  ) : (
+    <div class="photo photo--placeholder" style={`--tone:${tone}`} role="img" aria-label={alt}>
+      <span>Foto pendiente · {name}</span>
+    </div>
+  )
+}
+
+<style is:global>
+  .photo-wrap {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .photo--placeholder {
+    position: relative;
+    background:
+      radial-gradient(55% 45% at 28% 32%, hsl(var(--tone) 75% 48% / 0.6), transparent 70%),
+      radial-gradient(40% 40% at 76% 68%, hsl(calc(var(--tone) + 28) 85% 58% / 0.42), transparent 70%),
+      radial-gradient(30% 30% at 60% 20%, hsl(calc(var(--tone) - 20) 70% 60% / 0.25), transparent 70%),
+      linear-gradient(160deg, #1d1713, #070606);
+  }
+  .photo--placeholder span {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    padding: 0.5em 1em;
+    border: 1px dashed rgb(255 255 255 / 0.35);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 0.6);
+  }
+</style>

@@ -1,0 +1,144 @@
+---
+import { site } from '../config/site';
+
+const { address, hours, phone, email, instagram, mapsUrl } = site;
+const hasContact = Boolean(phone || email || instagram);
+---
+
+<section class="visit" id="visita">
+  <p class="eyebrow" data-reveal>Visítanos</p>
+  <h2 class="visit__title" data-reveal>Te esperamos en Colón</h2>
+
+  <div class="visit__grid">
+    <div class="visit__block" data-reveal>
+      <h3 class="eyebrow">Dónde</h3>
+      <address>
+        {address.street}<br />
+        {address.postalCode} {address.city}
+      </address>
+      <a class="button button--solid" href={mapsUrl} target="_blank" rel="noopener">
+        Cómo llegar <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+
+    <div class="visit__block" data-reveal>
+      <h3 class="eyebrow">Horario</h3>
+      {
+        hours.length ? (
+          <dl class="visit__hours">
+            {hours.map((h) => (
+              <div>
+                <dt>{h.days}</dt>
+                <dd>{h.time}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p class="visit__pending">Próximamente</p>
+        )
+      }
+    </div>
+
+    <div class="visit__block" data-reveal>
+      <h3 class="eyebrow">Contacto</h3>
+      {
+        hasContact ? (
+          <ul class="visit__contact">
+            {phone && (
+              <li>
+                <a href={`tel:${phone.replace(/\s+/g, '')}`}>{phone}</a>
+              </li>
+            )}
+            {email && (
+              <li>
+                <a href={`mailto:${email}`}>{email}</a>
+              </li>
+            )}
+            {instagram && (
+              <li>
+                <a href={`https://www.instagram.com/${instagram}/`} target="_blank" rel="noopener">
+                  @{instagram}
+                </a>
+              </li>
+            )}
+          </ul>
+        ) : (
+          <p class="visit__pending">Próximamente</p>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .visit {
+    display: grid;
+    gap: 1.5rem;
+    padding: clamp(5rem, 14vh, 10rem) var(--gutter);
+    background: var(--bg-raised);
+    border-top: 1px solid var(--line);
+  }
+  .visit__title {
+    max-width: 12ch;
+    font-family: var(--font-display);
+    font-size: clamp(3.25rem, 12vw, 11rem);
+    font-weight: 400;
+    line-height: 0.92;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .visit__grid {
+    display: grid;
+    gap: 3rem;
+    margin-top: clamp(2rem, 6vh, 5rem);
+    padding-top: 3rem;
+    border-top: 1px solid var(--line);
+  }
+  @media (min-width: 48rem) {
+    .visit__grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .visit__block {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 1.25rem;
+  }
+  .visit address,
+  .visit__hours,
+  .visit__contact,
+  .visit__pending {
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+    font-style: normal;
+    line-height: 1.25;
+  }
+  .visit__pending {
+    color: var(--fg-muted);
+    font-style: italic;
+  }
+  .visit__hours {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .visit__hours dt {
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+  .visit__contact {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .visit__contact a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .visit__contact a:hover {
+    color: var(--accent);
+  }
+</style>
