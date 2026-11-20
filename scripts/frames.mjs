@@ -2,11 +2,17 @@
  * Convierte el vídeo del recorrido en la secuencia de fotogramas que la web
  * recorre con el scroll.
  *
- *   Entrada   src/assets/local/recorrido.(mp4|mov|m4v|webm)            horizontal
+ *   Entrada   el montaje de src/config/tour.ts (los `clips` de cada escena), o bien
+ *             src/assets/local/recorrido.(mp4|mov|m4v|webm)            horizontal
  *             src/assets/local/recorrido-vertical.(mp4|mov|m4v|webm)   opcional, para móvil
  *   Salida    public/recorrido/wide/0001.webp …   pantallas horizontales
  *             public/recorrido/tall/0001.webp …   pantallas verticales
  *             src/config/recorrido.json           índice que lee la web
+ *
+ * Con montaje, cada escena recibe la parte del recorrido que dura su texto en
+ * pantalla y sus trozos se reparten ese hueco; los trozos se unen con un
+ * fundido. Un trozo puede ser una foto, que se anima con un zoom lento. La
+ * orientación la marca el primer vídeo.
  *
  * Si no hay vídeo vertical, la versión para móvil se saca recortando el centro
  * del horizontal. Si el único vídeo es vertical, se usa para todas las
@@ -17,30 +23,50 @@
  * estándar; sin eso los fotogramas salen lavados.
  *
  * Uso: npm run frames                     (necesita ffmpeg instalado)
- *      npm run frames -- ruta/al/video.mov  usa ese vídeo en vez de recorrido.*
+ *      npm run frames -- ruta/al/video.mov  usa ese vídeo entero, sin montaje
  *      npm run frames -- --clean            borra los fotogramas y vuelve a las fotos
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { scenes } from '../src/config/tour.ts';
+import { sceneSpans } from '../src/scripts/timing.ts';
 
 /** Fotogramas por secuencia: más = más fluido y más peso. */
-const FRAMES = 160;
+const FRAMES = 220;
 /** Lado largo de los fotogramas horizontales, en px. */
 const WIDE_SIZE = 1440;
 /** Tamaño de los fotogramas verticales (9:16), en px. */
 const TALL = { width: 720, height: 1280 };
 /** Calidad WebP (0-100). */
 const QUALITY = 70;
+/** Fotogramas que dura el fundido entre dos trozos del montaje. */
+const XFADE = 6;
+/** Ritmo interno con el que ffmpeg encadena los trozos; no afecta al resultado. */
+const RATE = 25;
+/** Cuánto se acerca una foto del montaje si no indica `zoom` (0.3 = un 30 %). */
+const IMAGE_ZOOM = 0.3;
+/** La foto se amplía antes de animarla para que el zoom no tiemble. */
+const OVERSAMPLE = 3;
 
 const SRC_DIR = 'src/assets/local';
 const OUT_DIR = 'public/recorrido';
 const MANIFEST = 'src/config/recorrido.json';
 const EXTENSIONS = ['mp4', 'mov', 'm4v', 'webm'];
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'avif'];
 
-function findVideo(name) {
-  for (const ext of EXTENSIONS) {
+function findVideo(name, extensions = EXTENSIONS) {
+  for (const ext of extensions) {
     for (const candidate of [`${name}.${ext}`, `${name}.${ext.toUpperCase()}`]) {
       const path = join(SRC_DIR, candidate);
       if (existsSync(path)) return path;
@@ -50,7 +76,13 @@ function findVideo(name) {
 }
 
 /** Duración, orientación y tipo de color del vídeo. */
+const probed = new Map();
 function probe(path) {
+  if (!probed.has(path)) probed.set(path, readInfo(path));
+  return probed.get(path);
+}
+
+function readInfo(path) {
   const out = execFileSync(
     'ffprobe',
     [
@@ -95,21 +127,123 @@ function toSdr(transfer) {
   return '';
 }
 
-/** Extrae FRAMES fotogramas repartidos por todo el vídeo aplicando `filter`. */
-async function extract(video, info, set, filter) {
+/** Un vídeo entero como único trozo. */
+const whole = (path) => [{ path, from: 0, to: probe(path).duration, frames: FRAMES }];
+
+/**
+ * El montaje de tour.ts como lista de trozos con sus fotogramas, o null si
+ * ninguna escena tiene `clips`.
+ */
+function montage() {
+  if (!scenes.some((scene) => scene.clips?.length)) return null;
+  const spans = sceneSpans(scenes.length);
+  const clips = [];
+  scenes.forEach((scene, i) => {
+    const parts = [];
+    for (const clip of scene.clips ?? []) {
+      if ('image' in clip) {
+        const image = findVideo(clip.image, IMAGE_EXTENSIONS);
+        if (image) {
+          const { focus = [0.5, 0.5], zoom = IMAGE_ZOOM, seconds } = clip;
+          parts.push({ image, focus, zoom, seconds });
+        }
+        else console.warn(`Falta la foto ${clip.image} en ${SRC_DIR}: se salta ese trozo.`);
+      } else {
+        const path = join(SRC_DIR, clip.video);
+        if (!existsSync(path)) throw new Error(`No existe ${path}`);
+        parts.push({ path, from: clip.from, to: clip.to, seconds: clip.to - clip.from });
+      }
+    }
+    if (!parts.length) throw new Error(`A la escena "${scene.title}" le faltan los clips`);
+    if (parts.some((part) => !(part.seconds > 0))) throw new Error(`Trozo vacío en "${scene.title}"`);
+    const length = parts.reduce((sum, part) => sum + part.seconds, 0);
+    // Posición dentro del recorrido completo (0-1) de un punto de la escena.
+    const at = (done) => spans[i][0] + (spans[i][1] - spans[i][0]) * (done / length);
+    let done = 0;
+    for (const part of parts) {
+      const first = Math.round(at(done) * FRAMES);
+      done += part.seconds;
+      clips.push({ ...part, frames: Math.round(at(done) * FRAMES) - first });
+    }
+  });
+  return clips;
+}
+
+/**
+ * Extrae los fotogramas de `clips`, encadenados con fundidos, aplicando
+ * `filter` a los vídeos. Las fotos se animan al tamaño `size`.
+ */
+async function extract(clips, set, filter, size) {
   const dir = join(OUT_DIR, set);
   mkdirSync(dir, { recursive: true });
-  const fps = (FRAMES / info.duration).toFixed(5);
-  // Primero se reduce y luego se convierte el color: mucho más rápido en 4K.
-  const filters = [`fps=${fps}`, filter, toSdr(info.transfer)].filter(Boolean).join(',');
+  const temp = mkdtempSync(join(tmpdir(), 'recorrido-'));
+  // Cada fundido solapa XFADE fotogramas: se reparten entre los dos trozos
+  // para que el corte caiga donde toca y el total siga siendo FRAMES.
+  const lengths = clips.map(
+    (clip, i) =>
+      clip.frames +
+      (i > 0 ? Math.floor(XFADE / 2) : 0) +
+      (i < clips.length - 1 ? Math.ceil(XFADE / 2) : 0),
+  );
+  const inputs = [];
+  const graph = [];
+  const tail = 'setpts=PTS-STARTPTS,settb=AVTB,setsar=1,format=yuv420p';
+  for (const [i, clip] of clips.entries()) {
+    const n = lengths[i];
+    if (clip.image) {
+      // Foto: sharp la endereza (los móviles la guardan girada) y la recorta a
+      // la proporción final; ffmpeg le da el zoom lento hacia `focus`.
+      const still = join(temp, `${i}.png`);
+      await sharp(clip.image)
+        .rotate()
+        .resize(size.width * OVERSAMPLE, size.height * OVERSAMPLE, { fit: 'cover' })
+        .png()
+        .toFile(still);
+      const [fx, fy] = clip.focus;
+      inputs.push('-i', still);
+      graph.push(
+        `[${i}:v]zoompan=z='1+${clip.zoom}*on/${Math.max(1, n - 1)}'` +
+          `:x='(iw-iw/zoom)*${fx}':y='(ih-ih/zoom)*${fy}'` +
+          `:d=${n}:s=${size.width}x${size.height}:fps=${RATE},trim=end_frame=${n},${tail}[v${i}]`,
+      );
+      continue;
+    }
+    const duration = clip.to - clip.from;
+    inputs.push('-ss', String(clip.from), '-t', String(duration), '-i', clip.path);
+    graph.push(
+      [
+        // El trozo se estira o encoge hasta durar exactamente n fotogramas.
+        `[${i}:v]setpts=(PTS-STARTPTS)*${(n / RATE / duration).toFixed(6)}`,
+        `fps=${RATE}`,
+        // Primero se reduce y luego se convierte el color: mucho más rápido en 4K.
+        filter,
+        toSdr(probe(clip.path).transfer),
+        `tpad=stop_mode=clone:stop=${n}`,
+        `trim=end_frame=${n}`,
+        tail,
+      ]
+        .filter(Boolean)
+        .join(',') + `[v${i}]`,
+    );
+  }
+  let last = 'v0';
+  let length = lengths[0];
+  for (let i = 1; i < clips.length; i++) {
+    const fade = (XFADE / RATE).toFixed(3);
+    const offset = ((length - XFADE) / RATE).toFixed(3);
+    graph.push(`[${last}][v${i}]xfade=transition=fade:duration=${fade}:offset=${offset}[x${i}]`);
+    last = `x${i}`;
+    length += lengths[i] - XFADE;
+  }
   execFileSync(
     'ffmpeg',
     [
       '-v', 'error', '-y',
-      '-i', video,
+      ...inputs,
       '-an',
-      '-vf', filters,
-      '-frames:v', String(FRAMES),
+      '-filter_complex', graph.join(';'),
+      '-map', `[${last}]`,
+      '-fps_mode', 'passthrough',
       '-c:v', 'libwebp',
       '-quality', String(QUALITY),
       '-compression_level', '6',
@@ -118,6 +252,7 @@ async function extract(video, info, set, filter) {
     ],
     { stdio: ['ignore', 'inherit', 'inherit'] },
   );
+  rmSync(temp, { recursive: true, force: true });
   const files = readdirSync(dir).filter((f) => f.endsWith('.webp')).sort();
   if (!files.length) throw new Error(`ffmpeg no generó fotogramas para ${set}`);
   const meta = await sharp(join(dir, files[0])).metadata();
@@ -137,54 +272,63 @@ if (given && !existsSync(given)) {
   console.error(`No existe ${given}`);
   process.exit(1);
 }
-const main = given ?? findVideo('recorrido');
-const vertical = given ? null : findVideo('recorrido-vertical');
-if (!main) {
+const edit = given ? null : montage();
+const main = given ?? (edit ? null : findVideo('recorrido'));
+const vertical = given || edit ? null : findVideo('recorrido-vertical');
+if (!edit && !main) {
   writeFileSync(MANIFEST, '{}\n');
   console.error(
     `No hay vídeo. Deja el recorrido en ${SRC_DIR}/recorrido.mp4 ` +
-      '(y, si quieres, uno vertical en recorrido-vertical.mp4) y vuelve a lanzar el comando.',
+      '(y, si quieres, uno vertical en recorrido-vertical.mp4) o indica el montaje en ' +
+      'src/config/tour.ts, y vuelve a lanzar el comando.',
   );
   process.exit(1);
 }
 
+const clips = edit ?? whole(main);
+const source = edit ? `el montaje (${clips.length} trozos)` : main;
+const hdr = (transfer) => transfer === 'arib-std-b67' || transfer === 'smpte2084';
+const videos = clips.filter((clip) => clip.path);
+if (videos.some((clip) => hdr(probe(clip.path).transfer))) {
+  console.log('Vídeo HDR: se convierte a color estándar.');
+}
+const WIDE = { width: WIDE_SIZE, height: (WIDE_SIZE * 9) / 16 };
+
 // force_original_aspect_ratio mantiene la proporción; "trunc" asegura
-// dimensiones pares.
-const wideFilter =
-  `scale=${WIDE_SIZE}:${WIDE_SIZE}:force_original_aspect_ratio=decrease:flags=lanczos,` +
-  'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+// dimensiones pares. Un montaje puede mezclar tomas: se recortan todas a 16:9.
+const wideFilter = edit
+  ? `scale=${WIDE.width}:${WIDE.height}:force_original_aspect_ratio=increase:flags=lanczos,` +
+    `crop=${WIDE.width}:${WIDE.height}`
+  : `scale=${WIDE_SIZE}:${WIDE_SIZE}:force_original_aspect_ratio=decrease:flags=lanczos,` +
+    'scale=trunc(iw/2)*2:trunc(ih/2)*2';
 const tallFilter =
   `scale=${TALL.width}:${TALL.height}:force_original_aspect_ratio=increase:flags=lanczos,` +
   `crop=${TALL.width}:${TALL.height}`;
 
-const mainInfo = probe(main);
-if (mainInfo.transfer === 'arib-std-b67' || mainInfo.transfer === 'smpte2084') {
-  console.log('Vídeo HDR: se convierte a color estándar.');
-}
-
 let wide;
 let tall;
-if (mainInfo.portrait) {
-  console.log(`Extrayendo ${FRAMES} fotogramas de ${main} (vertical, vale para todas las pantallas)…`);
-  tall = await extract(main, mainInfo, 'tall', tallFilter);
+if (probe(videos[0].path).portrait) {
+  console.log(`Extrayendo ${FRAMES} fotogramas de ${source} (vertical, vale para todas las pantallas)…`);
+  tall = await extract(clips, 'tall', tallFilter, TALL);
   wide = tall;
 } else {
-  console.log(`Extrayendo ${FRAMES} fotogramas de ${main}…`);
-  wide = await extract(main, mainInfo, 'wide', wideFilter);
+  console.log(`Extrayendo ${FRAMES} fotogramas de ${source}…`);
+  wide = await extract(clips, 'wide', wideFilter, WIDE);
   console.log(
     vertical
       ? `Extrayendo ${FRAMES} fotogramas de ${vertical}…`
       : 'Sin vídeo vertical: se recorta el centro del horizontal para móvil…',
   );
-  tall = await extract(vertical ?? main, vertical ? probe(vertical) : mainInfo, 'tall', tallFilter);
+  tall = await extract(vertical ? whole(vertical) : clips, 'tall', tallFilter, TALL);
 }
 
 writeFileSync(MANIFEST, JSON.stringify({ wide, tall }, null, 2) + '\n');
 
-const dirSize = (set) =>
-  execFileSync('du', ['-sh', join(OUT_DIR, set.path.replace('/recorrido/', ''))], {
-    encoding: 'utf8',
-  }).split('\t')[0];
+const dirSize = (set) => {
+  const dir = join(OUT_DIR, set.path.replace('/recorrido/', ''));
+  const bytes = readdirSync(dir).reduce((sum, file) => sum + statSync(join(dir, file)).size, 0);
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+};
 const describe = (set) =>
   `${set.count} fotogramas de ${set.width}×${set.height} (${dirSize(set)})`;
 console.log(

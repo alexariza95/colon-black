@@ -2,7 +2,7 @@ import gsap from 'gsap';
 import { site } from '../config/site';
 import { sequence } from '../lib/sequence';
 import { createSequencePlayer } from './sequence';
-import { HOLD, REVEAL, STEP, ZOOM, totalDuration } from './timing';
+import { REVEAL, STEP, VIDEO_START, ZOOM, changeAt, totalDuration } from './timing';
 
 /** Estado inicial y final del recorte con el que entra cada escena (modo fotos). */
 const CLIPS: Record<string, [string, string]> = {
@@ -138,8 +138,11 @@ export function initExperience() {
   if (player) {
     // 2a. Vídeo: avanza de forma continua desde mitad del zoom hasta el final.
     const video = { p: 0 };
-    const from = ZOOM / 2;
-    tl.to(video, { p: 1, duration: total - from, onUpdate: () => player.draw(video.p) }, from);
+    tl.to(
+      video,
+      { p: 1, duration: total - VIDEO_START, onUpdate: () => player.draw(video.p) },
+      VIDEO_START,
+    );
   } else {
     // 2b. Fotos: la primera se acerca durante el zoom.
     tl.fromTo(zooms[0], { scale: 1.3 }, { scale: 1, duration: ZOOM }, 0)
@@ -150,7 +153,7 @@ export function initExperience() {
   // 3. Cambio de escena: sale un texto, entra el siguiente y, en modo fotos,
   //    la nueva imagen se abre sobre la anterior.
   for (let i = 1; i < n; i++) {
-    const at = ZOOM + HOLD + (i - 1) * STEP;
+    const at = changeAt(i);
 
     tl.to(
       captions[i - 1],
@@ -180,7 +183,7 @@ export function initExperience() {
   if (counter) {
     let shown = -1;
     tl.eventCallback('onUpdate', () => {
-      const t = tl.time() - ZOOM - HOLD - REVEAL / 2;
+      const t = tl.time() - changeAt(1) - REVEAL / 2;
       const index = t < 0 ? 0 : Math.min(n - 1, Math.floor(t / STEP) + 1);
       if (index !== shown) {
         shown = index;

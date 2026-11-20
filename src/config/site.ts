@@ -6,7 +6,7 @@ export const site = {
   name: 'Colón Black',
   tagline: 'Bar y ocio',
   description:
-    'Colón Black, bar y ocio en Plaza de Colón, 13, en el centro de Córdoba. Copas, música y buen ambiente.',
+    'Colón Black, bar y ocio en Plaza de Colón, 13, en el centro de Córdoba. Copas, billar, música y buen ambiente.',
   /**
    * Posición de la bola 8 dentro de src/assets/logo.png, en fracciones del
    * ancho (x, r) y del alto (y). Es el punto por el que la portada "entra" al

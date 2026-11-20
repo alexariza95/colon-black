@@ -1,1 +1,14 @@
-{}
+{
+  "wide": {
+    "path": "/recorrido/tall/",
+    "count": 220,
+    "width": 720,
+    "height": 1280
+  },
+  "tall": {
+    "path": "/recorrido/tall/",
+    "count": 220,
+    "width": 720,
+    "height": 1280
+  }
+}

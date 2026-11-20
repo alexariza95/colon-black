@@ -45,16 +45,27 @@ o `.webm`) y lanza:
 npm run frames            # necesita ffmpeg
 ```
 
-El comando lo convierte en 160 fotogramas WebP dentro de `public/recorrido/` y
+El comando lo convierte en 220 fotogramas WebP dentro de `public/recorrido/` y
 actualiza `src/config/recorrido.json`, que es lo que activa el modo vídeo. Los
 títulos y textos de `tour.ts` se reparten a lo largo del recorrido.
 
+- Montaje: si las escenas de `src/config/tour.ts` tienen `clips` (archivo de
+  `src/assets/local/` y segundos de inicio y fin), el recorrido se monta con
+  esos trozos en vez de con `recorrido.mp4`. Cada escena ocupa justo el scroll
+  que dura su texto y los trozos se unen con un fundido. Ahora mismo se usan
+  `colonblack_recorrido_noedit.mp4`, `colonblack_barra_v1.mp4` y
+  `12-karaoke.MOV`; para cambiar un corte, edita los segundos y vuelve a lanzar
+  `npm run frames`.
+- Un trozo del montaje puede ser una foto (`image`), que se anima con un zoom
+  lento. El recorrido abre con `src/assets/local/portada-noche.jpg`: es lo primero
+  que se ve por la bola 8. Si falta, arranca directamente con el vídeo.
 - Con un vídeo horizontal se generan dos versiones: la horizontal y un recorte
   del centro para móvil. Si además hay una toma vertical, déjala como
   `recorrido-vertical.mp4` y se usará esa en móvil.
 - Con un único vídeo vertical se usa para todo: en móvil llena la pantalla y en
   escritorio se ve entero, centrado sobre un fondo desenfocado.
-- `npm run frames -- ruta/al/video.mov` usa cualquier otro archivo.
+- `npm run frames -- ruta/al/video.mov` usa cualquier otro archivo, entero y
+  sin montaje.
 - Los vídeos HDR (los del iPhone por defecto) se convierten solos a color
   estándar.
 - Cómo grabarlo: una sola toma continua de la puerta al fondo, lenta y
@@ -70,10 +81,11 @@ Deja las fotos en `src/assets/local/` con el nombre que indique cada escena en
 `src/config/tour.ts` (da igual la extensión: jpg, png, webp o avif):
 
 ```
-src/assets/local/01-fachada.jpg
+src/assets/local/portada-noche.jpg
 src/assets/local/02-barra.jpg
 src/assets/local/03-sala.jpg
-src/assets/local/04-noche.jpg
+src/assets/local/04-billar.jpg
+src/assets/local/05-karaoke.jpg
 ```
 
 Sin vídeo, cada foto se abre sobre la anterior al hacer scroll. Con vídeo, las
