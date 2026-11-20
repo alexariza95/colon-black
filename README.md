@@ -57,7 +57,7 @@ títulos y textos de `tour.ts` se reparten a lo largo del recorrido.
   `12-karaoke.MOV`; para cambiar un corte, edita los segundos y vuelve a lanzar
   `npm run frames`.
 - Un trozo del montaje puede ser una foto (`image`), que se anima con un zoom
-  lento. El recorrido abre con `src/assets/local/portada-noche.jpg`: es lo primero
+  lento. El recorrido abre con `src/assets/local/portada.jpg`: es lo primero
   que se ve por la bola 8. Si falta, arranca directamente con el vídeo.
 - Con un vídeo horizontal se generan dos versiones: la horizontal y un recorte
   del centro para móvil. Si además hay una toma vertical, déjala como
@@ -81,7 +81,7 @@ Deja las fotos en `src/assets/local/` con el nombre que indique cada escena en
 `src/config/tour.ts` (da igual la extensión: jpg, png, webp o avif):
 
 ```
-src/assets/local/portada-noche.jpg
+src/assets/local/portada.jpg
 src/assets/local/02-barra.jpg
 src/assets/local/03-sala.jpg
 src/assets/local/04-billar.jpg

@@ -20,14 +20,16 @@
  *
  * Un trozo también puede ser una foto (`image`, nombre sin extensión): se
  * anima con un zoom lento (`zoom`: 0.3 = un 30 %) hacia `focus` (x, y de 0 a 1)
- * y ocupa en el recorrido lo que ocuparía un vídeo de `seconds` segundos. Si
- * el archivo no existe, el trozo se salta.
+ * y ocupa en el recorrido lo que ocuparía un vídeo de `seconds` segundos. Con
+ * `whole` empieza viéndose entera (sobre una copia desenfocada de sí misma) en
+ * vez de recortada hasta llenar la pantalla. Si el archivo no existe, el trozo
+ * se salta.
  */
 export type Reveal = 'doors' | 'window' | 'circle' | 'up';
 
 export type Clip =
   | { video: string; from: number; to: number }
-  | { image: string; seconds: number; focus?: [number, number]; zoom?: number };
+  | { image: string; seconds: number; focus?: [number, number]; zoom?: number; whole?: boolean };
 
 const RECORRIDO = 'colonblack_recorrido_noedit.mp4';
 const BARRA = 'colonblack_barra_v1.mp4';
@@ -47,7 +49,7 @@ export interface Scene {
 // TODO: textos provisionales, a revisar con el negocio.
 export const scenes: Scene[] = [
   {
-    photo: 'portada-noche',
+    photo: 'portada',
     alt: 'Fachada de Colón Black en la Plaza de Colón',
     title: 'Plaza de Colón, 13',
     text: 'En pleno centro de Córdoba, frente a los jardines. Cruza la puerta.',
@@ -57,7 +59,8 @@ export const scenes: Scene[] = [
     // el zoom hacia la puerta enlaza con el vídeo cruzándola hasta las primeras
     // mesas (se corta antes de que salga el personal).
     clips: [
-      { image: 'portada-noche', seconds: 3.5, focus: [0.8, 0.52], zoom: 0.8 },
+      // Zoom corto: en móviles altos se recortan los lados y el rótulo debe caber.
+      { image: 'portada', seconds: 3.5, whole: true, zoom: 0.1 },
       { video: RECORRIDO, from: 4.2, to: 8.2 },
     ],
   },

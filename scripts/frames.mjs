@@ -144,8 +144,8 @@ function montage() {
       if ('image' in clip) {
         const image = findVideo(clip.image, IMAGE_EXTENSIONS);
         if (image) {
-          const { focus = [0.5, 0.5], zoom = IMAGE_ZOOM, seconds } = clip;
-          parts.push({ image, focus, zoom, seconds });
+          const { focus = [0.5, 0.5], zoom = IMAGE_ZOOM, whole = false, seconds } = clip;
+          parts.push({ image, focus, zoom, whole, seconds });
         }
         else console.warn(`Falta la foto ${clip.image} en ${SRC_DIR}: se salta ese trozo.`);
       } else {
@@ -170,6 +170,51 @@ function montage() {
 }
 
 /**
+ * Deja la foto de un trozo lista para animar, con la proporción de `size`.
+ * sharp la endereza (los móviles la guardan girada) y, según `whole`:
+ * - la recorta hasta llenar el fotograma, o
+ * - la muestra entera sobre una copia desenfocada y oscurecida de sí misma,
+ *   con los bordes difuminados para que no se note la junta.
+ */
+async function prepareStill(clip, size, out) {
+  const width = size.width * OVERSAMPLE;
+  const height = size.height * OVERSAMPLE;
+  const cover = () => sharp(clip.image).rotate().resize(width, height, { fit: 'cover' });
+  if (!clip.whole) {
+    await cover().png().toFile(out);
+    return;
+  }
+  // El fondo se desenfoca en pequeño y se amplía: mismo resultado, mucho más rápido.
+  const backdrop = await sharp(clip.image)
+    .rotate()
+    .resize(Math.round(width / 12), Math.round(height / 12), { fit: 'cover' })
+    .blur(10)
+    .modulate({ brightness: 0.4 })
+    .toBuffer();
+  const photo = await sharp(clip.image)
+    .rotate()
+    .resize(width, height, { fit: 'inside' })
+    .ensureAlpha()
+    .toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = photo.info;
+  // Solo se difuminan los bordes que no tocan el del fotograma.
+  const stops = '<stop offset="0" stop-opacity="0"/><stop offset="0.07"/><stop offset="0.93"/><stop offset="1" stop-opacity="0"/>';
+  const axis = h < height ? 'x2="0" y2="1"' : 'x2="1" y2="0"';
+  const fade =
+    w < width || h < height
+      ? `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><linearGradient id="g" x1="0" y1="0" ${axis}>${stops}</linearGradient><rect width="${w}" height="${h}" fill="url(#g)"/></svg>`
+      : null;
+  const feathered = fade
+    ? await sharp(photo.data).composite([{ input: Buffer.from(fade), blend: 'dest-in' }]).toBuffer()
+    : photo.data;
+  await sharp(backdrop)
+    .resize(width, height, { fit: 'fill' })
+    .composite([{ input: feathered, gravity: 'centre' }])
+    .png()
+    .toFile(out);
+}
+
+/**
  * Extrae los fotogramas de `clips`, encadenados con fundidos, aplicando
  * `filter` a los vídeos. Las fotos se animan al tamaño `size`.
  */
@@ -191,14 +236,10 @@ async function extract(clips, set, filter, size) {
   for (const [i, clip] of clips.entries()) {
     const n = lengths[i];
     if (clip.image) {
-      // Foto: sharp la endereza (los móviles la guardan girada) y la recorta a
-      // la proporción final; ffmpeg le da el zoom lento hacia `focus`.
+      // Foto: sharp la prepara con la proporción final; ffmpeg le da el zoom
+      // lento hacia `focus`.
       const still = join(temp, `${i}.png`);
-      await sharp(clip.image)
-        .rotate()
-        .resize(size.width * OVERSAMPLE, size.height * OVERSAMPLE, { fit: 'cover' })
-        .png()
-        .toFile(still);
+      await prepareStill(clip, size, still);
       const [fx, fy] = clip.focus;
       inputs.push('-i', still);
       graph.push(
