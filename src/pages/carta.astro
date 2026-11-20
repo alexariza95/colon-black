@@ -1,0 +1,337 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { billar, lotes, sala, sections } from '../config/carta';
+import { site } from '../config/site';
+
+/** 1,60 € en la carta; 130 € en los precios redondos de la sala. */
+const eur = (value: number, decimals = 2) =>
+  new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
+
+const whatsappUrl =
+  site.phone &&
+  `https://wa.me/${site.phoneIntl.replace(/\D/g, '')}?text=${encodeURIComponent(sala.whatsappMessage)}`;
+---
+
+<Base
+  title={`Carta y precios · ${site.name}`}
+  description={`Carta de ${site.name}: cafés, cervezas, vinos, combinados y cócteles, la mesa de billar por horas y la sala privada.`}
+>
+  <Header />
+  <main class="carta">
+    <header class="carta__head">
+      <div>
+        <p class="eyebrow">Precios</p>
+        <h1 class="carta__title"><span class="fire">La carta</span></h1>
+      </div>
+      <p class="carta__badge">
+        <span>{billar.label}</span>
+        <strong>{eur(billar.price, 0)}/{billar.unit}</strong>
+      </p>
+    </header>
+
+    <div class="carta__sections">
+      {
+        sections.map((section) => (
+          <section class="carta__section" data-reveal>
+            {section.kicker && <p class="eyebrow">{section.kicker}</p>}
+            <h2>{section.title}</h2>
+            <table>
+              <thead class:list={{ 'sr-only': !section.columns }}>
+                <tr>
+                  <th scope="col">
+                    <span class="sr-only">Producto</span>
+                  </th>
+                  {(section.columns ?? ['Precio']).map((column) => (
+                    <th scope="col">{column}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {section.products.map((product) => (
+                  <tr>
+                    <th scope="row">
+                      {product.name}
+                      {product.note && <small>{product.note}</small>}
+                    </th>
+                    {product.prices.map((price) => (
+                      <td>{price === null ? <span aria-label="No disponible">—</span> : eur(price)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ))
+      }
+    </div>
+
+    <section class="sala" id="sala-privada">
+      <div class="sala__intro" data-reveal>
+        <p class="eyebrow">{sala.kicker}</p>
+        <h2 class="sala__title"><span class="fire">{sala.title}</span></h2>
+        <p class="sala__terms">{sala.terms}</p>
+        {
+          whatsappUrl && (
+            <a class="button button--solid" href={whatsappUrl} target="_blank" rel="noopener">
+              Reservar por WhatsApp <span aria-hidden="true">↗</span>
+            </a>
+          )
+        }
+      </div>
+
+      <div class="sala__detail">
+        <dl class="sala__rates" data-reveal>
+          {
+            sala.rates.map((rate) => (
+              <div>
+                <dt>{rate.when}</dt>
+                <dd>{eur(rate.price, 0)}</dd>
+              </div>
+            ))
+          }
+        </dl>
+
+        <div class="sala__block" data-reveal>
+          <h3 class="eyebrow">A elegir</h3>
+          <ul>
+            {sala.choose.map((option) => <li>{option}</li>)}
+          </ul>
+        </div>
+
+        <div class="sala__block" data-reveal>
+          <h3 class="eyebrow">
+            {sala.extra.label}: {eur(sala.extra.price, 0)}
+          </h3>
+          <ul>
+            {sala.extra.choose.map((option) => <li>{option}</li>)}
+          </ul>
+        </div>
+
+        <div class="sala__lote" data-reveal>
+          <h3>Lote</h3>
+          <dl>
+            {
+              lotes.map((lote) => (
+                <div>
+                  <dt>{lote.name}</dt>
+                  <dd>{eur(lote.price, 0)}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .carta__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: calc(var(--header-h) + clamp(2rem, 8vh, 6rem)) var(--gutter) clamp(2rem, 6vh, 4rem);
+  }
+  .carta__head .eyebrow,
+  .carta__section .eyebrow,
+  .sala .eyebrow {
+    color: var(--accent-bright);
+  }
+  .carta__title {
+    font-family: var(--font-display);
+    font-size: clamp(4rem, 15vw, 12rem);
+    font-weight: 400;
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+  /* La pegatina redonda de la carta impresa. */
+  .carta__badge {
+    display: grid;
+    place-content: center;
+    flex: none;
+    width: 9.5rem;
+    aspect-ratio: 1;
+    border: 0.5rem solid var(--accent);
+    border-radius: 50%;
+    background: var(--fg);
+    color: #000;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    line-height: 1.1;
+    text-align: center;
+    rotate: -6deg;
+  }
+  .carta__badge span {
+    max-width: 6ch;
+    margin: 0 auto;
+  }
+  .carta__badge strong {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 400;
+  }
+
+  .carta__sections {
+    columns: 20rem 3;
+    column-gap: clamp(2rem, 4vw, 4rem);
+    padding: 0 var(--gutter) clamp(4rem, 10vh, 8rem);
+  }
+  .carta__section {
+    break-inside: avoid;
+    margin-bottom: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--accent);
+  }
+  .carta__section h2 {
+    margin-bottom: 0.75rem;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .carta__section table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .carta__section thead th {
+    padding-bottom: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-align: right;
+    color: var(--fg-muted);
+  }
+  .carta__section tbody tr {
+    border-bottom: 1px solid var(--line);
+  }
+  .carta__section tbody th {
+    padding: 0.7rem 1rem 0.7rem 0;
+    font-size: 1.0625rem;
+    font-weight: 400;
+    text-align: left;
+  }
+  .carta__section small {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    font-style: italic;
+    line-height: 1.3;
+    color: var(--fg-muted);
+  }
+  .carta__section td {
+    width: 5.5rem;
+    padding: 0.7rem 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+  .carta__section td span {
+    color: var(--fg-muted);
+  }
+
+  .sala {
+    display: grid;
+    gap: 3rem;
+    padding: clamp(4rem, 12vh, 8rem) var(--gutter);
+    background: var(--bg-raised);
+    border-top: 1px solid var(--line);
+  }
+  .sala__intro {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 1.25rem;
+  }
+  .sala__title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 9vw, 7rem);
+    font-weight: 400;
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+  .sala__terms {
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+    font-style: italic;
+    line-height: 1.25;
+  }
+  .sala__detail {
+    display: grid;
+    gap: 2.5rem;
+  }
+  .sala__rates div,
+  .sala__lote div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+  .sala__rates div {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+    line-height: 1.2;
+  }
+  .sala__rates dd,
+  .sala__lote dd {
+    flex: none;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .sala__rates dd {
+    color: var(--accent-bright);
+  }
+  .sala__block ul {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1.0625rem;
+  }
+  .sala__block li {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sala__lote {
+    padding: 1.5rem;
+    border-radius: 1rem;
+    background: var(--fire);
+    color: #000;
+  }
+  .sala__lote h3 {
+    margin-bottom: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .sala__lote div {
+    padding: 0.5rem 0;
+    font-size: 1.0625rem;
+    font-weight: 500;
+  }
+  .sala__lote dd {
+    font-size: 1.5rem;
+  }
+  @media (min-width: 60rem) {
+    .sala {
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(3rem, 6vw, 6rem);
+    }
+  }
+</style>

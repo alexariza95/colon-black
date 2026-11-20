@@ -2,13 +2,29 @@
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.png';
 import { site } from '../config/site';
+
+interface Props {
+  /** En la portada los enlaces son anclas de la propia página. */
+  home?: boolean;
+}
+
+const { home = false } = Astro.props;
+const onCarta = Astro.url.pathname.startsWith('/carta');
 ---
 
-<header class="header">
-  <a class="header__brand" href="#inicio" data-brand aria-label={`${site.name}, inicio`}>
+<header class:list={['header', { 'header--home': home }]}>
+  <a
+    class="header__brand"
+    href={home ? '#inicio' : '/'}
+    data-brand
+    aria-label={`${site.name}, inicio`}
+  >
     <Image src={logo} alt="" height={128} loading="eager" />
   </a>
-  <a class="header__link" href="#visita">Visítanos</a>
+  <nav class="header__nav" aria-label="Principal">
+    <a class="header__link" href="/carta/" aria-current={onCarta ? 'page' : undefined}>Carta</a>
+    <a class="header__link" href={home ? '#visita' : '/#visita'}>Visítanos</a>
+  </nav>
 </header>
 
 <style>
@@ -41,8 +57,15 @@ import { site } from '../config/site';
     height: 3.5rem;
   }
   /* En la portada animada el logo grande ya hace de marca: este aparece después. */
-  :global(.motion) .header__brand {
+  :global(.motion) .header--home .header__brand {
     visibility: hidden;
+  }
+  .header__nav {
+    display: flex;
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+  }
+  .header__link[aria-current] {
+    color: var(--accent-bright);
   }
   .header__link {
     font-size: 0.75rem;
