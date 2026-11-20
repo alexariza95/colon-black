@@ -9,7 +9,10 @@
  *   - 'window' crece desde una ventana en el centro
  *   - 'circle' se abre en círculo
  *   - 'up'     sube desde abajo
- * (la primera escena siempre entra a través de las letras del rótulo)
+ * (la primera escena siempre entra a través de la bola 8 del logo)
+ *
+ * Si existe el recorrido en vídeo (ver README), las fotos solo se usan en la
+ * versión sin animación y los textos se reparten a lo largo del vídeo.
  */
 export type Reveal = 'doors' | 'window' | 'circle' | 'up';
 
@@ -31,7 +34,7 @@ export const scenes: Scene[] = [
     title: 'Plaza de Colón, 13',
     text: 'En pleno centro de Córdoba, frente a los jardines. Cruza la puerta.',
     reveal: 'doors',
-    tone: 28,
+    tone: 26,
   },
   {
     photo: '02-barra',
@@ -39,7 +42,7 @@ export const scenes: Scene[] = [
     title: 'La barra',
     text: 'Copas bien servidas y producto cuidado, sin prisas.',
     reveal: 'doors',
-    tone: 12,
+    tone: 14,
   },
   {
     photo: '03-sala',
@@ -47,7 +50,7 @@ export const scenes: Scene[] = [
     title: 'La sala',
     text: 'Luz baja, buena música y sitio para los tuyos.',
     reveal: 'window',
-    tone: 265,
+    tone: 36,
   },
   {
     photo: '04-noche',
@@ -55,7 +58,7 @@ export const scenes: Scene[] = [
     title: 'La noche',
     text: 'Cuando cae el sol, Colón se viste de negro.',
     reveal: 'circle',
-    tone: 340,
+    tone: 6,
   },
 ];
 

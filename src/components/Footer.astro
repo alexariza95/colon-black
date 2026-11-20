@@ -50,12 +50,13 @@ const strip = [site.name, site.address.street, site.address.city];
     padding-left: 0.35em;
     font-size: 0.4em;
     vertical-align: middle;
-    color: var(--accent);
+    color: var(--accent-bright);
+    -webkit-text-stroke: 0;
   }
   .footer__track span:nth-child(3n + 2),
   .footer__track span:nth-child(3n + 3) {
     color: transparent;
-    -webkit-text-stroke: 1px var(--fg-muted);
+    -webkit-text-stroke: 1px var(--accent);
   }
   @keyframes marquee {
     to {

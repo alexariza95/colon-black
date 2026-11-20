@@ -4,28 +4,60 @@
  *
  * Con animación (clase `motion` en <html>): la sección es muy alta y su
  * escenario se queda fijo; el scroll mueve una línea de tiempo que primero
- * entra a través del rótulo y después abre cada escena sobre la anterior.
+ * entra al local por la bola 8 del logo y después lo recorre:
+ *   - con vídeo (fotogramas generados con `npm run frames`), avanzando por él;
+ *   - sin vídeo, abriendo cada foto sobre la anterior.
  *
  * Sin animación (sin JS o con "reducir movimiento"): el mismo HTML se lee como
- * una portada seguida de las fotos con su texto.
+ * una portada con el logo seguida de las imágenes con su texto.
  */
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
 import Photo from './Photo.astro';
 import { site } from '../config/site';
 import { scenes } from '../config/tour';
+import { frameUrl, sequence } from '../lib/sequence';
 import { scrollLength } from '../scripts/timing';
 
 const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Fotograma representativo de cada escena, para la versión sin animación. */
+const stillFor = (i: number) =>
+  sequence
+    ? frameUrl(sequence.wide, ((i + 0.5) / scenes.length) * (sequence.wide.count - 1))
+    : undefined;
 ---
 
-<section class="xp" id="inicio" data-xp style={`--len:${scrollLength(scenes.length)}`}>
-  <div class="xp__stage">
-    <div class="xp__scenes">
+<section
+  class:list={['xp', { 'xp--video': sequence }]}
+  id="inicio"
+  data-xp
+  style={`--len:${scrollLength(scenes.length)}`}
+>
+  <div class="xp__stage" data-xp-stage>
+    <!-- Todo lo que se ve "dentro" del local, a través del portal. -->
+    <div class="xp__world" data-xp-world>
+      {
+        sequence && (
+          <>
+            <canvas class="xp__backdrop" data-xp-seq-bg aria-hidden="true" hidden />
+            <canvas class="xp__video" data-xp-seq aria-hidden="true" />
+            <div class="xp__shade" />
+          </>
+        )
+      }
       {
         scenes.map((scene, i) => (
           <figure class="scene" data-scene data-reveal={scene.reveal}>
             <div class="scene__media" data-scene-media>
               <div class="scene__zoom" data-scene-zoom>
-                <Photo name={scene.photo} alt={scene.alt} tone={scene.tone} priority={i === 0} />
+                <Photo
+                  name={scene.photo}
+                  alt={scene.alt}
+                  tone={scene.tone}
+                  still={stillFor(i)}
+                  priority={i === 0 && !sequence}
+                />
               </div>
               <div class="scene__shade" data-scene-shade />
               <div class="scene__dim" data-scene-dim />
@@ -42,13 +74,25 @@ const pad = (n: number) => String(n).padStart(2, '0');
       }
     </div>
 
-    <canvas class="xp__mask" data-xp-mask data-words={site.wordmark.join('|')} aria-hidden="true"
-    ></canvas>
+    <h1 class="xp__brand">
+      <span class="xp__glow" data-xp-glow aria-hidden="true"></span>
+      <Image
+        src={logo}
+        alt={`${site.name} · ${site.tagline}`}
+        widths={[480, 856]}
+        sizes="(min-width: 48rem) 40rem, 84vw"
+        loading="eager"
+        fetchpriority="high"
+        class="xp__logo"
+        data-xp-logo
+      />
+    </h1>
 
     <div class="xp__intro" data-xp-intro>
-      <h1 class="xp__title">{site.name}</h1>
       <p class="xp__tagline eyebrow">
-        {site.tagline} · {site.address.street} · {site.address.city}
+        <span>{site.address.street}</span>
+        <span class="xp__sep" aria-hidden="true">·</span>
+        <span>{site.address.city}</span>
       </p>
       <p class="xp__hint eyebrow" aria-hidden="true"><span>Desliza</span><i></i></p>
     </div>
@@ -63,33 +107,46 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 <style>
   /* ---------- Versión estática (por defecto) ---------- */
-  .xp__intro {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 1.5rem;
-    min-height: 100vh;
-    min-height: 100svh;
-    padding: var(--header-h) var(--gutter);
-  }
-  .xp__title {
-    font-family: var(--font-display);
-    font-size: clamp(4rem, 17vw, 16rem);
-    font-weight: 400;
-    line-height: 0.92;
-    text-transform: uppercase;
-  }
-  .xp__hint,
-  .xp__mask,
-  .xp__rail {
-    display: none;
-  }
   .xp__stage {
     display: flex;
     flex-direction: column;
   }
+  .xp__brand {
+    order: -2;
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 80vh;
+    min-height: 80svh;
+    padding: var(--header-h) var(--gutter) 0;
+  }
+  .xp__logo {
+    position: relative;
+    width: min(84vw, 40rem);
+    height: auto;
+  }
+  /* Resplandor de brasa detrás del logo. */
+  .xp__glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(38% 30% at 50% 42%, rgb(232 101 10 / 0.3), transparent 70%),
+      radial-gradient(60% 45% at 50% 55%, rgb(201 67 26 / 0.16), transparent 75%);
+    pointer-events: none;
+  }
   .xp__intro {
     order: -1;
+    display: flex;
+    justify-content: center;
+    padding: 0 var(--gutter) 4rem;
+    text-align: center;
+  }
+  .xp__hint,
+  .xp__rail,
+  .xp__video,
+  .xp__backdrop,
+  .xp__shade {
+    display: none;
   }
 
   .scene__media {
@@ -109,6 +166,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
     display: grid;
     gap: 0.75rem;
     padding: 2rem var(--gutter) 4rem;
+  }
+  .scene__index {
+    color: var(--accent-bright);
   }
   .scene__title {
     font-family: var(--font-display);
@@ -146,6 +206,43 @@ const pad = (n: number) => String(n).padStart(2, '0');
     height: 100lvh;
     overflow: hidden;
   }
+  :global(.motion) .xp__world {
+    position: absolute;
+    inset: 0;
+    /* Por encima del logo: el portal se abre sobre la bola y la va tapando. */
+    z-index: 1;
+    /* Cerrado hasta que el script lo abre. */
+    clip-path: circle(0px);
+  }
+
+  :global(.motion) .xp__video {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* Fondo para un vídeo vertical en pantalla horizontal: el mismo fotograma,
+     muy ampliado, desenfocado y oscurecido. Se sale del escenario para que el
+     borde difuso no se vea. */
+  :global(.motion) .xp__backdrop:not([hidden]) {
+    display: block;
+    position: absolute;
+    inset: -12%;
+    width: 124%;
+    max-width: none;
+    height: 124%;
+    filter: blur(48px) brightness(0.5) saturate(1.2);
+  }
+  :global(.motion) .xp__shade,
+  :global(.motion) .scene__shade {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top, rgb(0 0 0 / 0.8), transparent 55%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 22%);
+  }
 
   :global(.motion) .scene,
   :global(.motion) .scene__media {
@@ -160,21 +257,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
   :global(.motion) .scene + .scene .scene__media {
     clip-path: inset(50%);
   }
+  /* Con vídeo, las fotos solo existen para la versión estática. */
+  :global(.motion) .xp--video .scene__media {
+    display: none;
+  }
   :global(.motion) .scene__zoom {
     will-change: transform;
   }
-  :global(.motion) .scene__shade,
   :global(.motion) .scene__dim {
     display: block;
     position: absolute;
     inset: 0;
-  }
-  :global(.motion) .scene__shade {
-    background:
-      linear-gradient(to top, rgb(0 0 0 / 0.78), transparent 55%),
-      linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent 22%);
-  }
-  :global(.motion) .scene__dim {
     background: #000;
     opacity: 0;
   }
@@ -192,48 +285,57 @@ const pad = (n: number) => String(n).padStart(2, '0');
     visibility: hidden;
   }
 
-  :global(.motion) .xp__mask {
-    display: block;
+  :global(.motion) .xp__brand {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    background: var(--bg);
+    bottom: calc(100lvh - 100svh);
+    min-height: 0;
+    padding: 0 0 4vh;
     pointer-events: none;
+    animation: brand-in 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
-  :global(.motion) .xp__mask.is-ready {
-    background: none;
+  :global(.motion) .xp__logo {
+    will-change: transform, opacity;
+  }
+  @keyframes brand-in {
+    from {
+      opacity: 0;
+      filter: blur(12px);
+    }
   }
 
   :global(.motion) .xp__intro {
     position: absolute;
     inset: 0;
     bottom: calc(100lvh - 100svh);
-    min-height: 0;
-    flex-direction: row;
     align-items: flex-end;
     justify-content: space-between;
     gap: 1rem;
     padding: var(--gutter);
+    text-align: left;
     pointer-events: none;
+    z-index: 2;
   }
-  /* Las letras las pinta el canvas; el h1 queda para lectores de pantalla y buscadores. */
-  :global(.motion) .xp__title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .xp__tagline {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 0.75em;
   }
   :global(.motion) .xp__tagline {
-    max-width: min(22ch, 60vw);
+    flex-direction: column;
     color: var(--fg);
     line-height: 1.8;
   }
+  :global(.motion) .xp__sep {
+    display: none;
+  }
   @media (min-width: 48rem) {
     :global(.motion) .xp__tagline {
-      max-width: none;
+      flex-direction: row;
+    }
+    :global(.motion) .xp__sep {
+      display: inline;
     }
   }
   :global(.motion) .xp__hint {
@@ -254,7 +356,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     content: '';
     position: absolute;
     inset: 0;
-    background: var(--fg);
+    background: var(--accent-bright);
     animation: hint 1.8s cubic-bezier(0.7, 0, 0.3, 1) infinite;
   }
   @keyframes hint {
@@ -270,6 +372,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     display: flex;
     visibility: hidden;
     position: absolute;
+    z-index: 2;
     right: var(--gutter);
     top: 50%;
     translate: 0 -50%;
@@ -290,7 +393,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     display: block;
     width: 100%;
     height: 100%;
-    background: var(--fg);
+    background: var(--accent-bright);
     transform-origin: top;
     transform: scaleY(0);
   }

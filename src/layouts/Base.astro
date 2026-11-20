@@ -22,7 +22,9 @@ const jsonLd = {
   name: site.name,
   description: site.description,
   ...(canonical && { url: canonical }),
-  ...(site.phone && { telephone: site.phone }),
+  ...(site.phone && { telephone: site.phoneIntl }),
+  hasMap: site.mapsUrl,
+  geo: { '@type': 'GeoCoordinates', ...site.geo },
   ...(site.email && { email: site.email }),
   ...(site.instagram && { sameAs: [`https://www.instagram.com/${site.instagram}/`] }),
   address: {
@@ -41,8 +43,9 @@ const jsonLd = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0a09" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#050403" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {canonical && <link rel="canonical" href={canonical} />}
@@ -53,6 +56,7 @@ const jsonLd = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
+    {Astro.site && <meta property="og:image" content={new URL('/og.jpg', Astro.site).href} />}
 
     <Font cssVariable="--font-anton" preload />
     <Font cssVariable="--font-instrument-sans" preload />

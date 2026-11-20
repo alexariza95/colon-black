@@ -1,3 +1,3 @@
-# Fotos del local
+# Fotos y vídeo del local
 
-Ver "Añadir las fotos" en el README de la raíz.
+Ver "Recorrido en vídeo" y "Fotos" en el README de la raíz.

@@ -12,6 +12,8 @@ npm install
 npx astro dev --background   # http://localhost:4321  (parar: npx astro dev stop)
 npm run check                # tipos
 npm run build                # genera dist/
+npm run brand                # regenera logo, iconos e imagen para redes
+npm run frames               # convierte el vídeo del recorrido en fotogramas
 npm run preview              # sirve dist/
 ```
 
@@ -21,19 +23,48 @@ npm run preview              # sirve dist/
 | --- | --- |
 | `src/config/site.ts` | Datos del negocio: nombre, dirección, horario, contacto. |
 | `src/config/tour.ts` | Escenas del recorrido (foto, título, texto, transición) y el texto de presentación. |
-| `src/assets/local/` | Fotos del local. |
+| `src/assets/logo-colon-black.jpg` | Logo original. `npm run brand` saca de él `logo.png` (transparente), los iconos y la imagen para redes. |
+| `src/assets/local/` | Fotos y vídeo del local. |
 | `src/components/Experience.astro` | Portada + recorrido con scroll. |
 | `src/scripts/experience.ts` | Línea de tiempo de la animación. |
-| `src/scripts/mask.ts` | Rótulo recortado por el que se "entra" al local. |
+| `src/scripts/sequence.ts` | Reproductor del vídeo ligado al scroll. |
 | `src/scripts/timing.ts` | Duraciones de cada tramo de la animación. |
-| `src/styles/global.css` | Colores y tipografías (variables CSS). |
+| `src/styles/global.css` | Colores (sacados del logo) y tipografías, como variables CSS. |
 
-Al hacer scroll, la cámara entra a través de las letras del rótulo hasta la
-primera foto y, a partir de ahí, cada escena se abre sobre la anterior. Sin
+La portada muestra el logo; al hacer scroll se entra al local por la bola 8 y
+a partir de ahí se recorre, con vídeo si lo hay o con fotos si no. Sin
 JavaScript o con "reducir movimiento" activado, la misma página se muestra como
-una portada seguida de las fotos con su texto.
+una portada seguida de las imágenes con su texto.
 
-## Añadir las fotos
+## Recorrido en vídeo
+
+Deja el vídeo en `src/assets/local/recorrido.mp4` (también vale `.mov`, `.m4v`
+o `.webm`) y lanza:
+
+```sh
+npm run frames            # necesita ffmpeg
+```
+
+El comando lo convierte en 160 fotogramas WebP dentro de `public/recorrido/` y
+actualiza `src/config/recorrido.json`, que es lo que activa el modo vídeo. Los
+títulos y textos de `tour.ts` se reparten a lo largo del recorrido.
+
+- Con un vídeo horizontal se generan dos versiones: la horizontal y un recorte
+  del centro para móvil. Si además hay una toma vertical, déjala como
+  `recorrido-vertical.mp4` y se usará esa en móvil.
+- Con un único vídeo vertical se usa para todo: en móvil llena la pantalla y en
+  escritorio se ve entero, centrado sobre un fondo desenfocado.
+- `npm run frames -- ruta/al/video.mov` usa cualquier otro archivo.
+- Los vídeos HDR (los del iPhone por defecto) se convierten solos a color
+  estándar.
+- Cómo grabarlo: una sola toma continua de la puerta al fondo, lenta y
+  estabilizada, de 10–20 s, a 1080p o más, sin rótulos ni logo encima.
+- Los vídeos originales no se suben a git (`.gitignore`); los fotogramas sí.
+- `npm run frames -- --clean` borra los fotogramas y vuelve al modo fotos.
+- Número de fotogramas, tamaño y calidad se ajustan al principio de
+  `scripts/frames.mjs`.
+
+## Fotos
 
 Deja las fotos en `src/assets/local/` con el nombre que indique cada escena en
 `src/config/tour.ts` (da igual la extensión: jpg, png, webp o avif):
@@ -45,16 +76,18 @@ src/assets/local/03-sala.jpg
 src/assets/local/04-noche.jpg
 ```
 
-Mientras una foto no exista se pinta un marcador de posición. Para añadir,
-quitar o reordenar escenas basta con editar la lista de `tour.ts`; la longitud
-del scroll se ajusta sola.
+Sin vídeo, cada foto se abre sobre la anterior al hacer scroll. Con vídeo, las
+fotos solo se usan en la versión sin animación (y si faltan, se usa un
+fotograma del vídeo). Mientras no haya ni foto ni vídeo se pinta un marcador de
+posición. Para añadir, quitar o reordenar escenas basta con editar la lista de
+`tour.ts`; la longitud del scroll se ajusta sola.
 
 Mejor fotos horizontales de al menos 2400 px de ancho: Astro genera las
 versiones AVIF/WebP y los tamaños para móvil automáticamente.
 
 ## Pendiente
 
-- Fotos del local y logo (ahora el rótulo y la cabecera usan el nombre en texto).
-- Horario, teléfono, Instagram y correo en `src/config/site.ts`.
+- Vídeo y/o fotos del local.
+- Instagram y correo en `src/config/site.ts`.
 - Revisar los textos provisionales de `src/config/tour.ts`.
 - Dominio definitivo en `astro.config.mjs` (`site`).

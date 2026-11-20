@@ -1,8 +1,10 @@
 import gsap from 'gsap';
-import { createMask } from './mask';
+import { site } from '../config/site';
+import { sequence } from '../lib/sequence';
+import { createSequencePlayer } from './sequence';
 import { HOLD, REVEAL, STEP, ZOOM, totalDuration } from './timing';
 
-/** Estado inicial y final del recorte con el que entra cada escena. */
+/** Estado inicial y final del recorte con el que entra cada escena (modo fotos). */
 const CLIPS: Record<string, [string, string]> = {
   doors: ['inset(0% 50% 0% 50%)', 'inset(0% 0% 0% 0%)'],
   window: ['inset(50% 50% 50% 50%)', 'inset(0% 0% 0% 0%)'],
@@ -11,12 +13,18 @@ const CLIPS: Record<string, [string, string]> = {
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const smooth = (v: number) => v * v * (3 - 2 * v);
 
 export function initExperience() {
   const root = document.querySelector<HTMLElement>('[data-xp]');
   if (!root) return;
 
-  const canvas = root.querySelector<HTMLCanvasElement>('[data-xp-mask]');
+  const stage = root.querySelector<HTMLElement>('[data-xp-stage]')!;
+  const world = root.querySelector<HTMLElement>('[data-xp-world]')!;
+  const logo = root.querySelector<HTMLElement>('[data-xp-logo]');
+  const glow = root.querySelector<HTMLElement>('[data-xp-glow]');
+  const seqCanvas = root.querySelector<HTMLCanvasElement>('[data-xp-seq]');
   const introUi = root.querySelector<HTMLElement>('[data-xp-intro]');
   const rail = root.querySelector<HTMLElement>('[data-xp-rail]');
   const railFill = root.querySelector<HTMLElement>('[data-xp-rail-fill]');
@@ -34,36 +42,70 @@ export function initExperience() {
   const n = scenes.length;
   if (!n) return;
 
-  // --- Rótulo recortado -----------------------------------------------------
-  const state = { zoom: 0, alpha: 0 };
-  const words = (canvas?.dataset.words ?? '').split('|').filter(Boolean);
-  const color = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#000';
-  const mask = canvas ? createMask(canvas, words, color) : null;
-  const render = () => mask?.draw(state.zoom, state.alpha);
+  // --- Portal: se entra al local por la bola 8 del logo ---------------------
+  // El logo crece alrededor de la bola y, a la vez, el interior del local se
+  // asoma por un círculo centrado en ella que acaba llenando la pantalla.
+  const state = { zoom: 0 };
+  const ball = site.logoBall;
+  let cx = 0;
+  let cy = 0;
+  let radius = 0;
+  let maxScale = 1;
 
-  if (canvas && mask) {
-    new ResizeObserver(() => {
-      mask.measure();
-      render();
-    }).observe(canvas);
-
-    // Esperamos a la tipografía (con tope) para que las letras no salten al cargar.
-    const fontReady = document.fonts?.load
-      ? Promise.race([
-          document.fonts.load(mask.font(64), words.join('')),
-          new Promise((resolve) => setTimeout(resolve, 2500)),
-        ])
-      : Promise.resolve();
-
-    fontReady
-      .catch(() => undefined)
-      .then(() => {
-        mask.measure();
-        render();
-        canvas.classList.add('is-ready');
-        gsap.to(state, { alpha: 1, duration: 1.6, ease: 'power2.out', onUpdate: render });
-      });
+  function measure() {
+    if (!logo) return;
+    // offset*: medidas de maquetación, no afectadas por la escala del propio logo.
+    cx = logo.offsetLeft + ball.x * logo.offsetWidth;
+    cy = logo.offsetTop + ball.y * logo.offsetHeight;
+    radius = ball.r * logo.offsetWidth;
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    const farthest = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
+    maxScale = (farthest * 1.08) / Math.max(radius, 1);
+    logo.style.transformOrigin = `${ball.x * 100}% ${ball.y * 100}%`;
   }
+
+  function render() {
+    const p = state.zoom;
+    if (!logo || p >= 0.999) {
+      world.style.clipPath = 'none';
+      if (logo) logo.style.visibility = 'hidden';
+      return;
+    }
+    // Escala exponencial: el zoom se percibe a velocidad constante.
+    const scale = Math.pow(maxScale, p);
+    // La bola se "abre" durante el primer tramo; después el círculo crece con ella.
+    const open = smooth(clamp01(p / 0.22));
+    world.style.clipPath = `circle(${(radius * scale * open).toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+
+    const opacity = 1 - clamp01((p - 0.4) / 0.3);
+    logo.style.visibility = opacity > 0 ? 'visible' : 'hidden';
+    logo.style.opacity = String(opacity);
+    logo.style.transform = `scale(${scale.toFixed(4)})`;
+    if (glow) glow.style.opacity = String(1 - clamp01(p / 0.3));
+  }
+
+  measure();
+  render();
+  new ResizeObserver(() => {
+    measure();
+    render();
+  }).observe(stage);
+  // El logo puede terminar de maquetarse al cargar la imagen.
+  logo?.addEventListener('load', () => {
+    measure();
+    render();
+  });
+
+  // --- Recorrido en vídeo (si se han generado los fotogramas) ----------------
+  const player =
+    seqCanvas && sequence
+      ? createSequencePlayer(
+          seqCanvas,
+          sequence,
+          root.querySelector<HTMLCanvasElement>('[data-xp-seq-bg]'),
+        )
+      : null;
 
   // --- Línea de tiempo ligada al scroll -------------------------------------
   const total = totalDuration(n);
@@ -79,12 +121,13 @@ export function initExperience() {
     },
   });
 
-  // 1. Entramos al local a través de las letras.
-  tl.to(state, { zoom: 1, duration: ZOOM, ease: 'power1.in', onUpdate: render }, 0)
-    .fromTo(zooms[0], { scale: 1.3 }, { scale: 1, duration: ZOOM }, 0)
-    // El degradado que da contraste al texto no debe apagar la foto dentro de las letras.
-    .fromTo(shades[0], { opacity: 0 }, { opacity: 1, duration: ZOOM / 2 }, ZOOM / 2)
-    .fromTo(captions[0], { autoAlpha: 0, y: 36 }, captionIn, ZOOM - 0.25);
+  // 1. Entramos al local.
+  tl.to(state, { zoom: 1, duration: ZOOM, ease: 'power1.in', onUpdate: render }, 0).fromTo(
+    captions[0],
+    { autoAlpha: 0, y: 36 },
+    captionIn,
+    ZOOM - 0.1,
+  );
   if (introUi) tl.to(introUi, { autoAlpha: 0, y: -20, duration: 0.2 }, 0);
   if (brand) tl.fromTo(brand, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 }, ZOOM - 0.2);
   if (rail) tl.fromTo(rail, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 }, ZOOM - 0.2);
@@ -92,32 +135,47 @@ export function initExperience() {
     tl.fromTo(railFill, { scaleY: 0 }, { scaleY: 1, duration: total - ZOOM }, ZOOM);
   }
 
-  // 2. Cada escena se abre sobre la anterior.
+  if (player) {
+    // 2a. Vídeo: avanza de forma continua desde mitad del zoom hasta el final.
+    const video = { p: 0 };
+    const from = ZOOM / 2;
+    tl.to(video, { p: 1, duration: total - from, onUpdate: () => player.draw(video.p) }, from);
+  } else {
+    // 2b. Fotos: la primera se acerca durante el zoom.
+    tl.fromTo(zooms[0], { scale: 1.3 }, { scale: 1, duration: ZOOM }, 0)
+      // El degradado que da contraste al texto no debe apagar la foto al asomarse.
+      .fromTo(shades[0], { opacity: 0 }, { opacity: 1, duration: ZOOM / 2 }, ZOOM / 2);
+  }
+
+  // 3. Cambio de escena: sale un texto, entra el siguiente y, en modo fotos,
+  //    la nueva imagen se abre sobre la anterior.
   for (let i = 1; i < n; i++) {
     const at = ZOOM + HOLD + (i - 1) * STEP;
-    const [from, to] = CLIPS[scenes[i].dataset.reveal ?? ''] ?? CLIPS.doors;
 
     tl.to(
       captions[i - 1],
       { autoAlpha: 0, y: -24, duration: 0.2, stagger: 0.03, ease: 'power1.in' },
       at,
-    )
-      .fromTo(
+    ).fromTo(captions[i], { autoAlpha: 0, y: 36 }, captionIn, at + REVEAL - 0.35);
+
+    if (!player) {
+      const [from, to] = CLIPS[scenes[i].dataset.reveal ?? ''] ?? CLIPS.doors;
+      tl.fromTo(
         medias[i],
         { clipPath: from },
         { clipPath: to, duration: REVEAL, ease: 'power2.inOut' },
         at,
       )
-      .fromTo(zooms[i], { scale: 1.25 }, { scale: 1, duration: REVEAL, ease: 'power2.out' }, at)
-      .to(zooms[i - 1], { scale: 1.12, duration: REVEAL, ease: 'power1.in' }, at)
-      .to(dims[i - 1], { opacity: 0.6, duration: REVEAL }, at)
-      // La escena tapada deja de pintarse.
-      .set(medias[i - 1], { visibility: 'hidden' }, at + REVEAL)
-      .fromTo(captions[i], { autoAlpha: 0, y: 36 }, captionIn, at + REVEAL - 0.35);
+        .fromTo(zooms[i], { scale: 1.25 }, { scale: 1, duration: REVEAL, ease: 'power2.out' }, at)
+        .to(zooms[i - 1], { scale: 1.12, duration: REVEAL, ease: 'power1.in' }, at)
+        .to(dims[i - 1], { opacity: 0.6, duration: REVEAL }, at)
+        // La escena tapada deja de pintarse.
+        .set(medias[i - 1], { visibility: 'hidden' }, at + REVEAL);
+    }
   }
 
-  // 3. Pausa final sobre la última escena.
-  tl.to({}, { duration: total - tl.duration() });
+  // 4. Pausa final sobre la última escena.
+  if (tl.duration() < total) tl.to({}, { duration: total - tl.duration() });
 
   if (counter) {
     let shown = -1;

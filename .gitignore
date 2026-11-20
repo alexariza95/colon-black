@@ -22,3 +22,11 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# vídeos originales del local (pesan demasiado para git; la web usa los fotogramas)
+src/assets/**/*.mov
+src/assets/**/*.mp4
+src/assets/**/*.m4v
+src/assets/**/*.webm
+src/assets/**/*.MOV
+src/assets/**/*.MP4

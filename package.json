@@ -10,7 +10,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "brand": "node scripts/brand.mjs",
+    "frames": "node scripts/frames.mjs"
   },
   "dependencies": {
     "astro": "^7.4.12",

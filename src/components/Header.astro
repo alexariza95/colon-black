@@ -1,10 +1,13 @@
 ---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
 import { site } from '../config/site';
 ---
 
 <header class="header">
-  <!-- TODO: sustituir por el logo cuando esté en src/assets/. -->
-  <a class="header__brand" href="#inicio" data-brand>{site.name}</a>
+  <a class="header__brand" href="#inicio" data-brand aria-label={`${site.name}, inicio`}>
+    <Image src={logo} alt="" height={128} loading="eager" />
+  </a>
   <a class="header__link" href="#visita">Visítanos</a>
 </header>
 
@@ -19,21 +22,25 @@ import { site } from '../config/site';
     height: var(--header-h);
     padding: 0 var(--gutter);
     pointer-events: none;
-    /* Se lee tanto sobre las fotos como sobre el fondo negro. */
-    mix-blend-mode: difference;
-    color: #fff;
+  }
+  /* Velo para que la cabecera se lea sobre fotos, vídeo y texto. */
+  .header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -2rem;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.75), transparent);
+    pointer-events: none;
   }
   .header a {
+    position: relative;
     pointer-events: auto;
     text-decoration: none;
   }
-  .header__brand {
-    font-family: var(--font-display);
-    font-size: 1.375rem;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
+  .header__brand img {
+    width: auto;
+    height: 3.5rem;
   }
-  /* En la portada animada el rótulo gigante ya hace de marca: aparece después. */
+  /* En la portada animada el logo grande ya hace de marca: este aparece después. */
   :global(.motion) .header__brand {
     visibility: hidden;
   }
@@ -43,6 +50,10 @@ import { site } from '../config/site';
     letter-spacing: 0.2em;
     text-transform: uppercase;
     padding: 0.75em 0;
-    border-bottom: 1px solid currentColor;
+    border-bottom: 1px solid var(--accent);
+    transition: color 0.25s;
+  }
+  .header__link:hover {
+    color: var(--accent-bright);
   }
 </style>

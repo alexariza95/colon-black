@@ -10,9 +10,11 @@ interface Props {
   tone?: number;
   /** Cargar con prioridad (solo la primera imagen visible). */
   priority?: boolean;
+  /** Fotograma del vídeo que se usa si no hay foto. */
+  still?: string;
 }
 
-const { name, alt, tone = 30, priority = false } = Astro.props;
+const { name, alt, tone = 30, priority = false, still } = Astro.props;
 const photo = getPhoto(name);
 ---
 
@@ -29,6 +31,8 @@ const photo = getPhoto(name);
       class="photo"
       pictureAttributes={{ class: 'photo-wrap' }}
     />
+  ) : still ? (
+    <img class="photo" src={still} alt={alt} loading="lazy" decoding="async" />
   ) : (
     <div class="photo photo--placeholder" style={`--tone:${tone}`} role="img" aria-label={alt}>
       <span>Foto pendiente · {name}</span>
@@ -51,10 +55,10 @@ const photo = getPhoto(name);
   .photo--placeholder {
     position: relative;
     background:
-      radial-gradient(55% 45% at 28% 32%, hsl(var(--tone) 75% 48% / 0.6), transparent 70%),
-      radial-gradient(40% 40% at 76% 68%, hsl(calc(var(--tone) + 28) 85% 58% / 0.42), transparent 70%),
-      radial-gradient(30% 30% at 60% 20%, hsl(calc(var(--tone) - 20) 70% 60% / 0.25), transparent 70%),
-      linear-gradient(160deg, #1d1713, #070606);
+      radial-gradient(55% 45% at 28% 32%, hsl(var(--tone) 90% 46% / 0.6), transparent 70%),
+      radial-gradient(40% 40% at 76% 68%, hsl(calc(var(--tone) + 14) 95% 55% / 0.4), transparent 70%),
+      radial-gradient(30% 30% at 60% 20%, hsl(calc(var(--tone) - 12) 85% 50% / 0.25), transparent 70%),
+      linear-gradient(160deg, #1a0f08, #050403);
   }
   .photo--placeholder span {
     position: absolute;

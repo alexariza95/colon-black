@@ -1,18 +1,22 @@
 :root {
-  /* Paleta provisional: se ajustará cuando llegue el logo. */
-  --bg: #0b0a09;
-  --bg-raised: #14120f;
-  --fg: #efe9df;
-  --fg-muted: #a39b8e;
-  --accent: #d6a24a;
-  --line: rgb(239 233 223 / 0.14);
+  /* Paleta sacada del logo: negro, los naranjas de las letras y las llamas,
+     y el marfil de la bola. */
+  --bg: #050403;
+  --bg-raised: #110b07;
+  --fg: #f6ecdc;
+  --fg-muted: #a8998a;
+  --accent: #e8650a;
+  --accent-bright: #f59a2f;
+  --accent-deep: #c9431a;
+  --fire: linear-gradient(180deg, #f8a63a 0%, #e8650a 48%, #c9431a 100%);
+  --line: rgb(246 236 220 / 0.14);
 
   --font-display: var(--font-anton), Impact, sans-serif;
   --font-body: var(--font-instrument-sans), system-ui, sans-serif;
   --font-serif: var(--font-instrument-serif), Georgia, serif;
 
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
-  --header-h: 4.5rem;
+  --header-h: 5rem;
 
   color-scheme: dark;
 }
@@ -70,7 +74,15 @@ a {
 
 ::selection {
   background: var(--accent);
-  color: var(--bg);
+  color: #000;
+}
+
+/* Texto con el degradado de las letras del logo. */
+.fire {
+  background: var(--fire);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .sr-only {
@@ -115,9 +127,9 @@ a {
   color: var(--bg);
 }
 .button--solid {
-  background: var(--accent);
+  background: var(--fire);
   border-color: var(--accent);
-  color: var(--bg);
+  color: #000;
 }
 .button--solid:hover {
   background: var(--fg);
