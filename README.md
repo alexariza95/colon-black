@@ -54,7 +54,7 @@ títulos y textos de `tour.ts` se reparten a lo largo del recorrido.
   esos trozos en vez de con `recorrido.mp4`. Cada escena ocupa justo el scroll
   que dura su texto y los trozos se unen con un fundido. Ahora mismo se usan
   `colonblack_recorrido_noedit.mp4`, `colonblack_barra_v1.mp4` y
-  `12-karaoke.MOV`; para cambiar un corte, edita los segundos y vuelve a lanzar
+  `karaoke.mp4`; para cambiar un corte, edita los segundos y vuelve a lanzar
   `npm run frames`.
 - Un trozo del montaje puede ser una foto (`image`), que se anima con un zoom
   lento. El recorrido abre con `src/assets/local/portada.jpg`: es lo primero

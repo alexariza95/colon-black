@@ -33,7 +33,7 @@ export type Clip =
 
 const RECORRIDO = 'colonblack_recorrido_noedit.mp4';
 const BARRA = 'colonblack_barra_v1.mp4';
-const KARAOKE = '12-karaoke.MOV';
+const KARAOKE = 'karaoke.mp4';
 
 export interface Scene {
   clips?: Clip[];
@@ -108,8 +108,8 @@ export const scenes: Scene[] = [
     text: 'Puerta cerrada, micro abierto. Aquí se canta sin vergüenza.',
     reveal: 'doors',
     tone: 20,
-    // Se abre la puerta y se recorre la sala.
-    clips: [{ video: KARAOKE, from: 2.6, to: 10.3 }],
+    // La puerta se abre durante el fundido y se recorre la sala ya terminada.
+    clips: [{ video: KARAOKE, from: 3.4, to: 18 }],
   },
 ];
 
