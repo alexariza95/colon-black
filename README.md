@@ -105,3 +105,8 @@ versiones AVIF/WebP y los tamaños para móvil automáticamente.
 - Instagram y correo en `src/config/site.ts`.
 - Revisar los textos provisionales de `src/config/tour.ts`.
 - Dominio definitivo en `astro.config.mjs` (`site`).
+
+## Despliegue
+
+Ver [deploy/README.md](deploy/README.md): la web se sirve desde el VPS, detrás
+del proxy de Zovy Rewards, y se sube sola en cada push a `main`.
