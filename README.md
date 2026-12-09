@@ -45,7 +45,7 @@ o `.webm`) y lanza:
 npm run frames            # necesita ffmpeg
 ```
 
-El comando lo convierte en 220 fotogramas WebP dentro de `public/recorrido/` y
+El comando lo convierte en 256 fotogramas WebP dentro de `public/recorrido/` y
 actualiza `src/config/recorrido.json`, que es lo que activa el modo vídeo. Los
 títulos y textos de `tour.ts` se reparten a lo largo del recorrido.
 
@@ -53,8 +53,9 @@ títulos y textos de `tour.ts` se reparten a lo largo del recorrido.
   `src/assets/local/` y segundos de inicio y fin), el recorrido se monta con
   esos trozos en vez de con `recorrido.mp4`. Cada escena ocupa justo el scroll
   que dura su texto y los trozos se unen con un fundido. Ahora mismo se usan
-  `colonblack_recorrido_noedit.mp4`, `colonblack_barra_v1.mp4` y
-  `karaoke.mp4`; para cambiar un corte, edita los segundos y vuelve a lanzar
+  `colonblack_recorrido_profundidad_v5.mp4` (la toma continua de la puerta al
+  karaoke; su final, de vuelta entre las mesas de billar, no se usa) y
+  `colonblack_barra_v1.mp4`; para cambiar un corte, edita los segundos y vuelve a lanzar
   `npm run frames`.
 - Un trozo del montaje puede ser una foto (`image`), que se anima con un zoom
   lento. El recorrido abre con `src/assets/local/portada.jpg`: es lo primero
@@ -85,7 +86,8 @@ src/assets/local/portada.jpg
 src/assets/local/02-barra.jpg
 src/assets/local/03-sala.jpg
 src/assets/local/04-billar.jpg
-src/assets/local/05-karaoke.jpg
+src/assets/local/05-juegos.jpg
+src/assets/local/06-karaoke.jpg
 ```
 
 Sin vídeo, cada foto se abre sobre la anterior al hacer scroll. Con vídeo, las

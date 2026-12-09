@@ -31,9 +31,9 @@ export type Clip =
   | { video: string; from: number; to: number }
   | { image: string; seconds: number; focus?: [number, number]; zoom?: number; whole?: boolean };
 
-const RECORRIDO = 'colonblack_recorrido_noedit.mp4';
+/** La toma continua de la puerta al karaoke, con el local ya terminado. */
+const RECORRIDO = 'colonblack_recorrido_profundidad_v5.mp4';
 const BARRA = 'colonblack_barra_v1.mp4';
-const KARAOKE = 'karaoke.mp4';
 
 export interface Scene {
   clips?: Clip[];
@@ -47,6 +47,9 @@ export interface Scene {
 }
 
 // TODO: textos provisionales, a revisar con el negocio.
+// Los segundos de RECORRIDO siguen el orden de la toma salvo la sala, que une
+// dos momentos. El vídeo acaba volviendo entre las mesas de billar (desde el
+// 86): no se usa, el recorrido termina dentro del karaoke.
 export const scenes: Scene[] = [
   {
     photo: 'portada',
@@ -61,7 +64,7 @@ export const scenes: Scene[] = [
     clips: [
       // Zoom corto: en móviles altos se recortan los lados y el rótulo debe caber.
       { image: 'portada', seconds: 3.5, whole: true, zoom: 0.1 },
-      { video: RECORRIDO, from: 4.2, to: 8.2 },
+      { video: RECORRIDO, from: 5.6, to: 8.6 },
     ],
   },
   {
@@ -71,21 +74,22 @@ export const scenes: Scene[] = [
     text: 'Copas bien servidas y producto cuidado, sin prisas.',
     reveal: 'doors',
     tone: 14,
-    // La toma específica de la barra, más cerca y sin gente. Solo el barrido
-    // frontal: el arranque del clip trae su propio fundido.
+    // La toma específica de la barra, más cerca y sin gente (en el recorrido
+    // sale el personal). Solo el barrido frontal: el arranque del clip trae su
+    // propio fundido.
     clips: [{ video: BARRA, from: 1.6, to: 6.3 }],
   },
   {
     photo: '03-sala',
-    alt: 'La sala de Colón Black',
+    alt: 'La sala de Colón Black, con las mesas frente a la pantalla gigante',
     title: 'La sala',
-    text: 'Luz baja, buena música y sitio para los tuyos.',
+    text: 'Mesas para venir con los tuyos y una pantalla gigante al fondo.',
     reveal: 'window',
     tone: 36,
     // Barra abajo hacia la sala, y las mesas frente a la pantalla.
     clips: [
-      { video: RECORRIDO, from: 16.5, to: 19 },
-      { video: RECORRIDO, from: 35.3, to: 40.2 },
+      { video: RECORRIDO, from: 15.8, to: 18.3 },
+      { video: RECORRIDO, from: 36.2, to: 41 },
     ],
   },
   {
@@ -95,21 +99,29 @@ export const scenes: Scene[] = [
     text: 'Tiza, taco y bola 8. La partida la pones tú.',
     reveal: 'circle',
     tone: 6,
-    // Las mesas con las bolas colocadas, y el final a ras de tapete.
-    clips: [
-      { video: RECORRIDO, from: 30.6, to: 33.8 },
-      { video: RECORRIDO, from: 88, to: 94.3 },
-    ],
+    // La fila de mesas y el acercamiento a las bolas ya colocadas.
+    clips: [{ video: RECORRIDO, from: 26.8, to: 35 }],
   },
   {
-    photo: '05-karaoke',
+    photo: '05-juegos',
+    alt: 'La diana electrónica y el futbolín de Colón Black',
+    title: 'Dardos y futbolín',
+    text: 'Diana electrónica y futbolín para picarse entre ronda y ronda.',
+    reveal: 'up',
+    tone: 30,
+    // De la diana al futbolín, en un solo barrido.
+    clips: [{ video: RECORRIDO, from: 50.9, to: 59.4 }],
+  },
+  {
+    photo: '06-karaoke',
     alt: 'La sala de karaoke de Colón Black',
     title: 'El karaoke',
     text: 'Puerta cerrada, micro abierto. Aquí se canta sin vergüenza.',
     reveal: 'doors',
     tone: 20,
-    // La puerta se abre durante el fundido y se recorre la sala ya terminada.
-    clips: [{ video: KARAOKE, from: 3.4, to: 18 }],
+    // La puerta azul se abre y se recorre la sala ya terminada, hasta justo
+    // antes de salir de ella.
+    clips: [{ video: RECORRIDO, from: 72.2, to: 85.4 }],
   },
 ];
 

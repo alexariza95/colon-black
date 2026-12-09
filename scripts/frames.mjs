@@ -43,7 +43,7 @@ import { scenes } from '../src/config/tour.ts';
 import { sceneSpans } from '../src/scripts/timing.ts';
 
 /** Fotogramas por secuencia: más = más fluido y más peso. */
-const FRAMES = 220;
+const FRAMES = 256;
 /** Lado largo de los fotogramas horizontales, en px. */
 const WIDE_SIZE = 1440;
 /** Tamaño de los fotogramas verticales (9:16), en px. */
