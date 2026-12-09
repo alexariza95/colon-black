@@ -95,15 +95,16 @@ command="/usr/bin/rrsync -wo /opt/colon-black/dist",restrict ssh-ed25519 AAAA…
 Y en el repositorio de GitHub (con `gh`, o en Settings → Secrets and variables):
 
 ```sh
-gh variable set DEPLOY_HOST --body "<IP del VPS>"
-gh variable set DEPLOY_USER --body "<usuario>"
-gh variable set DEPLOY_PORT --body "<puerto SSH>"
+gh secret set DEPLOY_HOST --body "<IP del VPS>"
+gh secret set DEPLOY_USER --body "<usuario>"
+gh secret set DEPLOY_PORT --body "<puerto SSH>"
 gh secret set DEPLOY_SSH_KEY < colonblack_deploy
 ssh-keyscan -p <puerto SSH> <IP del VPS> | gh secret set DEPLOY_KNOWN_HOSTS
+gh variable set DEPLOY_ENABLED --body true
 ```
 
-Borra después `colonblack_deploy` de tu equipo. Mientras `DEPLOY_HOST` no
-exista, el workflow no hace nada.
+Borra después `colonblack_deploy` de tu equipo. Mientras la variable
+`DEPLOY_ENABLED` no valga `true`, el workflow no hace nada.
 
 ## Día a día
 

@@ -13,7 +13,7 @@ concurrency:
 jobs:
   deploy:
     # No hace nada hasta que el repositorio tenga configurado el destino.
-    if: ${{ vars.DEPLOY_HOST != '' }}
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,9 +39,11 @@ jobs:
 
       - name: Subir dist/
         env:
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          # Como secretos y no variables: el repositorio es público y así no
+          # salen en los registros.
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
         # La clave está limitada en el servidor a escribir en la carpeta del
         # sitio (rrsync), por eso el destino es relativo.
         run: |
