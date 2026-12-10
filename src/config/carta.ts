@@ -67,19 +67,27 @@ export const sections: Section[] = [
     kicker: 'Cerveza',
     title: 'Tercio',
     products: [
-      item('Estrella Galicia', 2.8),
       item('Cruzcampo', 2.5),
       item('Amstel', 2.5),
       item('Águila', 2.5),
       item('Radler', 2.5),
+      item('Estrella Galicia', 2.8),
       item('Heineken', 3),
+      item('Cruzcampo sin gluten', 3),
+      item('1925', 3.5),
+      item('Estrella Galicia sin gluten', 3.5),
       item('1906 / 1906 Red', 3.5),
     ],
   },
   {
     kicker: 'Cerveza',
+    title: 'Quintos',
+    products: [item('Mahou', 1.8)],
+  },
+  {
+    kicker: 'Cerveza',
     title: 'Barril',
-    products: [item('Caña', 1.8), item('Copa', 2.5)],
+    products: [item('Caña', 1.8), item('Copa', 2.5), item('Maceta', 3)],
   },
   {
     kicker: 'Cerveza',
@@ -87,7 +95,6 @@ export const sections: Section[] = [
     products: [
       item('Estrella Galicia sin alcohol', 3),
       item('Amstel 0,0 tostada', 3),
-      item('Cruzcampo sin gluten', 3),
     ],
   },
   {
@@ -127,8 +134,12 @@ export const sections: Section[] = [
     ],
   },
   {
+    title: 'Cachimba',
+    products: [item('Cachimba', 10, 'Sin nicotina · distintos sabores')],
+  },
+  {
     title: 'Comida',
-    products: [item('Tapa Colón Black', 4.5), item('Pizza Colón Black', 5)],
+    products: [item('Montaditos', 3.5), item('Tostas de pizza', 6)],
   },
 ];
 
