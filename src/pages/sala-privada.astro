@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import SalaPrivada from '../components/SalaPrivada.astro';
+import { sala } from '../config/carta';
+import { site } from '../config/site';
+import { eur } from '../lib/eur';
+
+const desde = Math.min(...sala.rates.map((rate) => rate.price));
+---
+
+<Base
+  title={`Sala privada: precios y reserva · ${site.name}`}
+  description={`Sala privada con karaoke en ${site.name}: ${sala.terms.replaceAll(' · ', ', ')}, desde ${eur(desde, 0)}. Precios, lotes de botella y reserva por WhatsApp.`}
+>
+  <Header />
+  <main>
+    <SalaPrivada page />
+  </main>
+  <Footer />
+</Base>

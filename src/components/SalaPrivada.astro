@@ -1,0 +1,180 @@
+---
+import { lotes, sala } from '../config/carta';
+import { site } from '../config/site';
+import { eur } from '../lib/eur';
+
+interface Props {
+  /** En /sala-privada/ es el contenido principal: su título pasa a ser el h1. */
+  page?: boolean;
+}
+
+const { page = false } = Astro.props;
+const Title = page ? 'h1' : 'h2';
+const Sub = page ? 'h2' : 'h3';
+
+const whatsappUrl =
+  site.phone &&
+  `https://wa.me/${site.phoneIntl.replace(/\D/g, '')}?text=${encodeURIComponent(sala.whatsappMessage)}`;
+---
+
+<section class:list={['sala', { 'sala--page': page }]} id="sala-privada">
+  <div class="sala__intro" data-reveal>
+    <p class="eyebrow">{sala.kicker}</p>
+    <Title class="sala__title"><span class="fire">{sala.title}</span></Title>
+    <p class="sala__terms">{sala.terms}</p>
+    {
+      whatsappUrl && (
+        <a class="button button--solid" href={whatsappUrl} target="_blank" rel="noopener">
+          Reservar por WhatsApp <span aria-hidden="true">↗</span>
+        </a>
+      )
+    }
+  </div>
+
+  <div class="sala__detail">
+    <dl class="sala__rates" data-reveal>
+      {
+        sala.rates.map((rate) => (
+          <div>
+            <dt>{rate.when}</dt>
+            <dd>{eur(rate.price, 0)}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <div class="sala__block" data-reveal>
+      <Sub class="eyebrow">A elegir</Sub>
+      <ul>
+        {sala.choose.map((option) => <li>{option}</li>)}
+      </ul>
+    </div>
+
+    <div class="sala__block" data-reveal>
+      <Sub class="eyebrow">
+        {sala.extra.label}: {eur(sala.extra.price, 0)}
+      </Sub>
+      <ul>
+        {sala.extra.choose.map((option) => <li>{option}</li>)}
+      </ul>
+    </div>
+
+    <div class="sala__lote" id="lote" data-reveal>
+      <Sub class="sala__lote-title">Lote</Sub>
+      <dl>
+        {
+          lotes.map((lote) => (
+            <div>
+              <dt>{lote.name}</dt>
+              <dd>{eur(lote.price, 0)}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+  .sala .eyebrow {
+    color: var(--accent-bright);
+  }
+  .sala {
+    scroll-margin-top: var(--header-h);
+    display: grid;
+    gap: 3rem;
+    padding: clamp(4rem, 12vh, 8rem) var(--gutter);
+    background: var(--bg-raised);
+    border-top: 1px solid var(--line);
+  }
+  /* En su propia página no hay nada encima: deja sitio a la cabecera fija. */
+  .sala--page {
+    min-height: 100svh;
+    padding-top: calc(var(--header-h) + clamp(2rem, 8vh, 6rem));
+    border-top: 0;
+  }
+  .sala__intro {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 1.25rem;
+  }
+  .sala__title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 9vw, 7rem);
+    font-weight: 400;
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+  .sala__terms {
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+    font-style: italic;
+    line-height: 1.25;
+  }
+  .sala__detail {
+    display: grid;
+    gap: 2.5rem;
+  }
+  .sala__rates div,
+  .sala__lote div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+  .sala__rates div {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+    line-height: 1.2;
+  }
+  .sala__rates dd,
+  .sala__lote dd {
+    flex: none;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .sala__rates dd {
+    color: var(--accent-bright);
+  }
+  .sala__block ul {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1.0625rem;
+  }
+  .sala__block li {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sala__lote {
+    padding: 1.5rem;
+    border-radius: 1rem;
+    background: var(--fire);
+    color: #000;
+  }
+  .sala__lote-title {
+    margin-bottom: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .sala__lote div {
+    padding: 0.5rem 0;
+    font-size: 1.0625rem;
+    font-weight: 500;
+  }
+  .sala__lote dd {
+    font-size: 1.5rem;
+  }
+  @media (min-width: 60rem) {
+    .sala {
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(3rem, 6vw, 6rem);
+    }
+  }
+</style>

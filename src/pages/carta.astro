@@ -2,21 +2,11 @@
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { billar, lotes, sala, sections } from '../config/carta';
+import SalaPrivada from '../components/SalaPrivada.astro';
+import { billar, sections } from '../config/carta';
 import { site } from '../config/site';
 
-/** 1,60 € en la carta; 130 € en los precios redondos de la sala. */
-const eur = (value: number, decimals = 2) =>
-  new Intl.NumberFormat('es-ES', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(value);
-
-const whatsappUrl =
-  site.phone &&
-  `https://wa.me/${site.phoneIntl.replace(/\D/g, '')}?text=${encodeURIComponent(sala.whatsappMessage)}`;
+import { eur } from '../lib/eur';
 ---
 
 <Base
@@ -36,7 +26,12 @@ const whatsappUrl =
       </p>
     </header>
 
-    <div class="carta__sections">
+    <nav class="carta__jump" aria-label="Secciones de la carta">
+      <a href="#bebida-y-comida">Bebida y comida <span aria-hidden="true">↓</span></a>
+      <a href="#sala-privada">Sala privada y lote <span aria-hidden="true">↓</span></a>
+    </nav>
+
+    <div class="carta__sections" id="bebida-y-comida">
       {
         sections.map((section) => (
           <section class="carta__section" data-reveal>
@@ -72,63 +67,7 @@ const whatsappUrl =
       }
     </div>
 
-    <section class="sala" id="sala-privada">
-      <div class="sala__intro" data-reveal>
-        <p class="eyebrow">{sala.kicker}</p>
-        <h2 class="sala__title"><span class="fire">{sala.title}</span></h2>
-        <p class="sala__terms">{sala.terms}</p>
-        {
-          whatsappUrl && (
-            <a class="button button--solid" href={whatsappUrl} target="_blank" rel="noopener">
-              Reservar por WhatsApp <span aria-hidden="true">↗</span>
-            </a>
-          )
-        }
-      </div>
-
-      <div class="sala__detail">
-        <dl class="sala__rates" data-reveal>
-          {
-            sala.rates.map((rate) => (
-              <div>
-                <dt>{rate.when}</dt>
-                <dd>{eur(rate.price, 0)}</dd>
-              </div>
-            ))
-          }
-        </dl>
-
-        <div class="sala__block" data-reveal>
-          <h3 class="eyebrow">A elegir</h3>
-          <ul>
-            {sala.choose.map((option) => <li>{option}</li>)}
-          </ul>
-        </div>
-
-        <div class="sala__block" data-reveal>
-          <h3 class="eyebrow">
-            {sala.extra.label}: {eur(sala.extra.price, 0)}
-          </h3>
-          <ul>
-            {sala.extra.choose.map((option) => <li>{option}</li>)}
-          </ul>
-        </div>
-
-        <div class="sala__lote" data-reveal>
-          <h3>Lote</h3>
-          <dl>
-            {
-              lotes.map((lote) => (
-                <div>
-                  <dt>{lote.name}</dt>
-                  <dd>{eur(lote.price, 0)}</dd>
-                </div>
-              ))
-            }
-          </dl>
-        </div>
-      </div>
-    </section>
+    <SalaPrivada />
   </main>
   <Footer />
 </Base>
@@ -143,8 +82,7 @@ const whatsappUrl =
     padding: calc(var(--header-h) + clamp(2rem, 8vh, 6rem)) var(--gutter) clamp(2rem, 6vh, 4rem);
   }
   .carta__head .eyebrow,
-  .carta__section .eyebrow,
-  .sala .eyebrow {
+  .carta__section .eyebrow {
     color: var(--accent-bright);
   }
   .carta__title {
@@ -181,7 +119,31 @@ const whatsappUrl =
     font-weight: 400;
   }
 
+  .carta__jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0 var(--gutter) clamp(2.5rem, 6vh, 4rem);
+  }
+  .carta__jump a {
+    padding: 0.8em 1.4em;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition:
+      color 0.25s,
+      border-color 0.25s;
+  }
+  .carta__jump a:hover {
+    border-color: var(--accent-bright);
+    color: var(--accent-bright);
+  }
   .carta__sections {
+    scroll-margin-top: calc(var(--header-h) + 1rem);
     columns: 20rem 3;
     column-gap: clamp(2rem, 4vw, 4rem);
     padding: 0 var(--gutter) clamp(4rem, 10vh, 8rem);
@@ -241,97 +203,5 @@ const whatsappUrl =
   }
   .carta__section td span {
     color: var(--fg-muted);
-  }
-
-  .sala {
-    display: grid;
-    gap: 3rem;
-    padding: clamp(4rem, 12vh, 8rem) var(--gutter);
-    background: var(--bg-raised);
-    border-top: 1px solid var(--line);
-  }
-  .sala__intro {
-    display: grid;
-    align-content: start;
-    justify-items: start;
-    gap: 1.25rem;
-  }
-  .sala__title {
-    font-family: var(--font-display);
-    font-size: clamp(3rem, 9vw, 7rem);
-    font-weight: 400;
-    line-height: 0.92;
-    text-transform: uppercase;
-  }
-  .sala__terms {
-    font-family: var(--font-serif);
-    font-size: clamp(1.25rem, 2.2vw, 1.75rem);
-    font-style: italic;
-    line-height: 1.25;
-  }
-  .sala__detail {
-    display: grid;
-    gap: 2.5rem;
-  }
-  .sala__rates div,
-  .sala__lote div {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1.5rem;
-  }
-  .sala__rates div {
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--line);
-    font-family: var(--font-serif);
-    font-size: clamp(1.5rem, 2.4vw, 2.125rem);
-    line-height: 1.2;
-  }
-  .sala__rates dd,
-  .sala__lote dd {
-    flex: none;
-    font-family: var(--font-display);
-    font-variant-numeric: tabular-nums;
-  }
-  .sala__rates dd {
-    color: var(--accent-bright);
-  }
-  .sala__block ul {
-    margin: 0.75rem 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: 1.0625rem;
-  }
-  .sala__block li {
-    padding: 0.6rem 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .sala__lote {
-    padding: 1.5rem;
-    border-radius: 1rem;
-    background: var(--fire);
-    color: #000;
-  }
-  .sala__lote h3 {
-    margin-bottom: 0.5rem;
-    font-family: var(--font-display);
-    font-size: 2rem;
-    font-weight: 400;
-    line-height: 1;
-    text-transform: uppercase;
-  }
-  .sala__lote div {
-    padding: 0.5rem 0;
-    font-size: 1.0625rem;
-    font-weight: 500;
-  }
-  .sala__lote dd {
-    font-size: 1.5rem;
-  }
-  @media (min-width: 60rem) {
-    .sala {
-      grid-template-columns: 1fr 1fr;
-      gap: clamp(3rem, 6vw, 6rem);
-    }
   }
 </style>

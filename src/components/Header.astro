@@ -9,7 +9,9 @@ interface Props {
 }
 
 const { home = false } = Astro.props;
-const onCarta = Astro.url.pathname.startsWith('/carta');
+const { pathname } = Astro.url;
+const onCarta = pathname.startsWith('/carta');
+const onSala = pathname.startsWith('/sala-privada');
 ---
 
 <header class:list={['header', { 'header--home': home }]}>
@@ -23,6 +25,9 @@ const onCarta = Astro.url.pathname.startsWith('/carta');
   </a>
   <nav class="header__nav" aria-label="Principal">
     <a class="header__link" href="/carta/" aria-current={onCarta ? 'page' : undefined}>Carta</a>
+    <a class="header__link" href="/sala-privada/" aria-current={onSala ? 'page' : undefined}
+      >Sala privada</a
+    >
     <a class="header__link" href={home ? '#visita' : '/#visita'}>Visítanos</a>
   </nav>
 </header>
